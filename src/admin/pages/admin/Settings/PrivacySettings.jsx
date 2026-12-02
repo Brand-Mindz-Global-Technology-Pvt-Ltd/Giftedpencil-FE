@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import axios from 'axios';
+import { sanitizeHtml } from '../../../utils/sanitizeHtml';
 
 function PrivacySettings() {
   const [privacyData, setPrivacyData] = useState({
@@ -350,7 +351,7 @@ function PrivacySettings() {
               <p className="text-xs text-gray-500 mb-6">Last Updated: {privacyData.updatedAt}</p>
               <div
                 className="prose max-w-none"
-                dangerouslySetInnerHTML={{ __html: privacyData.content }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(privacyData.content) }}
               />
             </div>
             <div className="p-4 border-t border-gray-200 flex justify-end">

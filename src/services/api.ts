@@ -88,6 +88,16 @@ export interface FieldValidationError {
   message: string
 }
 
+export interface OtpBackendErrorData {
+  status?: 'error'
+  message?: string
+  code?: string
+  field?: string
+  retryAfterSeconds?: number
+  attemptsRemaining?: number
+  errors?: FieldValidationError[]
+}
+
 export class ApiError extends Error {
   public statusCode: number
   public errors?: FieldValidationError[]
@@ -254,6 +264,10 @@ export interface LoginPayload {
   rememberMe?: boolean
 }
 
+export interface GoogleLoginPayload {
+  idToken: string
+}
+
 export interface LoginResponse {
   status: 'success'
   message: string
@@ -274,6 +288,51 @@ export interface ForgotPasswordResponse {
   success: boolean
   message: string
   dev_reset_token?: string
+}
+
+export interface OtpDispatchResponse {
+  status: 'success'
+  success?: boolean
+  message: string
+  email?: string
+  expiresInSeconds: number
+  resendCooldownSeconds: number
+}
+
+export interface EmailOtpVerifyPayload {
+  email: string
+  otp: string
+}
+
+export interface InitiateEmailVerificationPayload {
+  name: string
+  email: string
+}
+
+export interface VerifyEmailVerificationOtpResponse {
+  status: 'success'
+  success: boolean
+  message: string
+  email: string
+  verificationToken: string
+  tokenExpiresInSeconds: number
+}
+
+export interface CompleteVerifiedRegistrationPayload {
+  name: string
+  email: string
+  verificationToken: string
+  phone: string
+  gender?: 'female' | 'male' | 'prefer_not_to_say' | string
+  password: string
+  confirmPassword: string
+}
+
+export interface VerifyForgotPasswordOtpResponse {
+  status: 'success'
+  success: boolean
+  message: string
+  resetToken: string
 }
 
 export interface ResetPasswordPayload {
@@ -302,10 +361,96 @@ export const authApi = {
   },
 
   /**
+   * POST /api/auth/register/initiate
+   */
+  initiateRegisterOtp: (payload: RegisterPayload): Promise<OtpDispatchResponse> => {
+    return apiRequest<OtpDispatchResponse>('/api/auth/register/initiate', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+
+  /**
+   * POST /api/auth/register/resend-otp
+   */
+  resendRegisterOtp: (email: string): Promise<OtpDispatchResponse> => {
+    return apiRequest<OtpDispatchResponse>('/api/auth/register/resend-otp', {
+      method: 'POST',
+      body: { email },
+    })
+  },
+
+  /**
+   * POST /api/auth/register/verify-otp
+   */
+  verifyRegisterOtp: (payload: EmailOtpVerifyPayload): Promise<LoginResponse> => {
+    return apiRequest<LoginResponse>('/api/auth/register/verify-otp', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+
+  /**
+   * POST /api/auth/register/email/initiate
+   */
+  initiateEmailVerification: (
+    payload: InitiateEmailVerificationPayload
+  ): Promise<OtpDispatchResponse> => {
+    return apiRequest<OtpDispatchResponse>('/api/auth/register/email/initiate', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+
+  /**
+   * POST /api/auth/register/email/resend-otp
+   */
+  resendEmailVerificationOtp: (email: string): Promise<OtpDispatchResponse> => {
+    return apiRequest<OtpDispatchResponse>('/api/auth/register/email/resend-otp', {
+      method: 'POST',
+      body: { email },
+    })
+  },
+
+  /**
+   * POST /api/auth/register/email/verify-otp
+   */
+  verifyEmailVerificationOtp: (
+    payload: EmailOtpVerifyPayload
+  ): Promise<VerifyEmailVerificationOtpResponse> => {
+    return apiRequest<VerifyEmailVerificationOtpResponse>('/api/auth/register/email/verify-otp', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+
+  /**
+   * POST /api/auth/register/complete
+   */
+  completeVerifiedRegistration: (
+    payload: CompleteVerifiedRegistrationPayload
+  ): Promise<LoginResponse> => {
+    return apiRequest<LoginResponse>('/api/auth/register/complete', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+
+  /**
    * POST /api/auth/login
    */
   login: (payload: LoginPayload): Promise<LoginResponse> => {
     return apiRequest<LoginResponse>('/api/auth/login', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+
+  /**
+   * POST /api/auth/google
+   */
+  googleLogin: (payload: GoogleLoginPayload): Promise<LoginResponse> => {
+    return apiRequest<LoginResponse>('/api/auth/google', {
       method: 'POST',
       body: payload,
     })
@@ -338,6 +483,28 @@ export const authApi = {
     return apiRequest<ForgotPasswordResponse>('/api/auth/forgot-password', {
       method: 'POST',
       body: { email },
+    })
+  },
+
+  /**
+   * POST /api/auth/forgot-password/send-otp
+   */
+  sendForgotPasswordOtp: (email: string): Promise<OtpDispatchResponse> => {
+    return apiRequest<OtpDispatchResponse>('/api/auth/forgot-password/send-otp', {
+      method: 'POST',
+      body: { email },
+    })
+  },
+
+  /**
+   * POST /api/auth/forgot-password/verify-otp
+   */
+  verifyForgotPasswordOtp: (
+    payload: EmailOtpVerifyPayload
+  ): Promise<VerifyForgotPasswordOtpResponse> => {
+    return apiRequest<VerifyForgotPasswordOtpResponse>('/api/auth/forgot-password/verify-otp', {
+      method: 'POST',
+      body: payload,
     })
   },
 
@@ -1395,6 +1562,132 @@ export async function placeOrder(
   }
 }
 
+export type ReviewStatus = 'pending' | 'approved' | 'rejected'
+
+export interface PublicProductReview {
+  id: number
+  productId: number
+  customerName: string
+  rating: number
+  reviewText: string
+  isVerifiedPurchase: boolean
+  createdAt: string
+  reviewedAt: string | null
+}
+
+export interface PublicProductReviewsResponse {
+  productId: number
+  summary: {
+    averageRating: number
+    approvedCount: number
+  }
+  reviews: PublicProductReview[]
+}
+
+export interface CustomerReviewSummaryItem {
+  id: number
+  productId: number
+  orderId: number
+  orderReference: string
+  productName: string
+  rating: number
+  reviewText: string
+  status: ReviewStatus
+  isVerifiedPurchase: boolean
+  createdAt: string
+  reviewedAt: string | null
+}
+
+export interface OrderItemReviewEligibility {
+  productId: number
+  productName: string
+  canReview: boolean
+  reason: string | null
+  existingReview: CustomerReviewSummaryItem | null
+}
+
+export interface OrderReviewEligibilityResponse {
+  orderId: number
+  orderReference: string
+  orderStatus: string
+  isDelivered: boolean
+  items: OrderItemReviewEligibility[]
+}
+
+export interface CreateProductReviewPayload {
+  orderId: number
+  productId: number
+  rating: number
+  reviewText: string
+}
+
+export const reviewsApi = {
+  /**
+   * GET /api/reviews/product/:productIdOrSlug
+   * Public approved-only product reviews and average rating
+   */
+  async getProductReviews(productIdOrSlug: string | number): Promise<PublicProductReviewsResponse> {
+    const encoded = encodeURIComponent(String(productIdOrSlug).trim())
+    const raw = await apiRequest<any>(`/api/reviews/product/${encoded}`, {
+      method: 'GET',
+      requireAuth: false,
+    })
+    const payload = raw?.data || raw || {}
+    return {
+      productId: Number(payload.productId || 0),
+      summary: {
+        averageRating: Number(payload.summary?.averageRating || 0),
+        approvedCount: Number(payload.summary?.approvedCount || 0),
+      },
+      reviews: Array.isArray(payload.reviews) ? payload.reviews : [],
+    }
+  },
+
+  /**
+   * GET /api/reviews/my-reviews
+   * Authenticated customer's own reviews across all statuses
+   */
+  async getMyReviews(): Promise<CustomerReviewSummaryItem[]> {
+    const raw = await apiRequest<any>('/api/reviews/my-reviews', {
+      method: 'GET',
+      requireAuth: true,
+    })
+    const list = raw?.data?.reviews || raw?.reviews || []
+    return Array.isArray(list) ? list : []
+  },
+
+  /**
+   * GET /api/reviews/eligibility/:orderId
+   */
+  async getOrderEligibility(orderId: number | string): Promise<OrderReviewEligibilityResponse> {
+    const raw = await apiRequest<any>(`/api/reviews/eligibility/${encodeURIComponent(String(orderId))}`, {
+      method: 'GET',
+      requireAuth: true,
+    })
+    return (raw?.data || raw) as OrderReviewEligibilityResponse
+  },
+
+  /**
+   * POST /api/reviews/create
+   */
+  async createReview(payload: CreateProductReviewPayload): Promise<{
+    message: string
+    review: CustomerReviewSummaryItem
+  }> {
+    const raw = await apiRequest<any>('/api/reviews/create', {
+      method: 'POST',
+      requireAuth: true,
+      body: payload,
+    })
+    return {
+      message: String(
+        raw?.message || 'Thank you! Your review has been submitted and is pending admin approval.'
+      ),
+      review: (raw?.review || raw?.data?.review) as CustomerReviewSummaryItem,
+    }
+  },
+}
+
 export default {
   apiRequest,
   authApi,
@@ -1405,6 +1698,7 @@ export default {
   profileApi,
   wishlistApi,
   contactApi,
+  reviewsApi,
   getProducts,
   placeOrder,
   API_BASE_URL,

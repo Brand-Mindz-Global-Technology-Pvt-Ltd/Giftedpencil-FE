@@ -220,6 +220,113 @@
   transform: translateX(2px);
 }
 
+/* Admin Login Page Full-Viewport Background */
+.admin-root .admin-login-page {
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--admin-bg, #FAF7F5);
+  background-image: none;
+  overflow-x: hidden;
+}
+
+/* Admin Login Card Logo (blends seamlessly with card background, preserves 1:1 ratio) */
+.admin-root .admin-login-logo-wrap {
+  width: 140px;
+  height: 68px;
+  margin-left: auto;
+  margin-right: auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+}
+
+.admin-root .admin-login-logo {
+  width: 240px;
+  height: 240px;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  flex-shrink: 0;
+  mix-blend-mode: multiply;
+  background-color: transparent;
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .admin-root .admin-login-logo-wrap {
+    width: 160px;
+    height: 76px;
+  }
+
+  .admin-root .admin-login-logo {
+    width: 272px;
+    height: 272px;
+  }
+}
+
+/* Admin Sidebar Logo (centered, prominent, preserves aspect ratio) */
+.admin-root .admin-sidebar-logo-wrap {
+  width: 152px;
+  height: 56px;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-root .admin-sidebar-logo-default {
+  width: 208px;
+  height: 208px;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  flex-shrink: 0;
+  mix-blend-mode: multiply;
+  display: block;
+}
+
+.admin-root .admin-sidebar-logo-custom {
+  max-width: 176px;
+  max-height: 48px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .admin-root .admin-sidebar-logo-wrap {
+    width: 168px;
+    height: 60px;
+  }
+
+  .admin-root .admin-sidebar-logo-default {
+    width: 224px;
+    height: 224px;
+  }
+}
+
+/* Admin Profile Avatars */
+.admin-root .admin-profile-avatar-lg {
+  width: 6rem;
+  height: 6rem;
+  max-width: none;
+  flex-shrink: 0;
+}
+
+.admin-root .admin-profile-avatar-md {
+  width: 4rem;
+  height: 4rem;
+  max-width: none;
+  flex-shrink: 0;
+}
+
 /* Reduced Motion Support for Admin */
 @media (prefers-reduced-motion: reduce) {
   .admin-page-entrance {

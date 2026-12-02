@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import {
   MapPin,
   Phone,
@@ -125,6 +126,30 @@ const AddressList: React.FC<AddressListProps> = ({
       ignore = true
     }
   }, [isAuthenticated, isAuthLoading, onSelectAddress])
+
+  // Prevent background page scrolling and handle Escape key while modal is open
+  useEffect(() => {
+    if (!isModalOpen) return
+
+    const previousBodyOverflow = document.body.style.overflow
+    const previousHtmlOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        setIsModalOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow
+      document.documentElement.style.overflow = previousHtmlOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isModalOpen, isSubmitting])
 
   const handleOpenAddModal = () => {
     setEditingAddressId(null)
@@ -454,177 +479,179 @@ const AddressList: React.FC<AddressListProps> = ({
         <span>Add New Address</span>
       </button>
 
-      {/* Modal Dialog for Add/Edit Address */}
-      {isModalOpen && (
-        <div className="address-modal-overlay" onClick={() => !isSubmitting && setIsModalOpen(false)}>
-          <div
-            className="address-modal-content"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="addressModalTitle"
-          >
-            <div className="address-modal-header">
-              <h3 id="addressModalTitle" className="address-modal-title">
-                {editingAddressId ? 'Edit Address' : 'Add New Address'}
-              </h3>
-              <button
-                type="button"
-                className="address-modal-close-btn"
-                onClick={() => !isSubmitting && setIsModalOpen(false)}
-                aria-label="Close dialog"
-                disabled={isSubmitting}
-              >
-                <X size={20} />
-              </button>
-            </div>
+      {/* Modal Dialog for Add/Edit Address (portaled to body to avoid parent transform/z-index stacking traps) */}
+      {isModalOpen &&
+        createPortal(
+          <div className="address-modal-overlay" onClick={() => !isSubmitting && setIsModalOpen(false)}>
+            <div
+              className="address-modal-content"
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="addressModalTitle"
+            >
+              <div className="address-modal-header">
+                <h3 id="addressModalTitle" className="address-modal-title">
+                  {editingAddressId ? 'Edit Address' : 'Add New Address'}
+                </h3>
+                <button
+                  type="button"
+                  className="address-modal-close-btn"
+                  onClick={() => !isSubmitting && setIsModalOpen(false)}
+                  aria-label="Close dialog"
+                  disabled={isSubmitting}
+                >
+                  <X size={20} />
+                </button>
+              </div>
 
-            <form onSubmit={handleFormSubmit} className="address-modal-form">
-              <div className="address-form-grid">
-                <div className="address-form-field">
-                  <label htmlFor="modalName" className="address-form-label">
-                    Full Name <span className="req">*</span>
-                  </label>
-                  <input
-                    id="modalName"
-                    type="text"
-                    required
-                    className="address-form-input"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    disabled={isSubmitting}
-                  />
-                </div>
+              <form onSubmit={handleFormSubmit} className="address-modal-form">
+                <div className="address-form-grid">
+                  <div className="address-form-field">
+                    <label htmlFor="modalName" className="address-form-label">
+                      Full Name <span className="req">*</span>
+                    </label>
+                    <input
+                      id="modalName"
+                      type="text"
+                      required
+                      className="address-form-input"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      disabled={isSubmitting}
+                    />
+                  </div>
 
-                <div className="address-form-field">
-                  <label htmlFor="modalPhone" className="address-form-label">
-                    Phone Number (10 digits) <span className="req">*</span>
-                  </label>
-                  <input
-                    id="modalPhone"
-                    type="tel"
-                    required
-                    maxLength={10}
-                    placeholder="9876543210"
-                    className="address-form-input"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    disabled={isSubmitting}
-                  />
-                </div>
+                  <div className="address-form-field">
+                    <label htmlFor="modalPhone" className="address-form-label">
+                      Phone Number (10 digits) <span className="req">*</span>
+                    </label>
+                    <input
+                      id="modalPhone"
+                      type="tel"
+                      required
+                      maxLength={10}
+                      placeholder="9876543210"
+                      className="address-form-input"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      disabled={isSubmitting}
+                    />
+                  </div>
 
-                <div className="address-form-field full-width">
-                  <label htmlFor="modalStreet" className="address-form-label">
-                    Street Address, Flat / House No. <span className="req">*</span>
-                  </label>
-                  <input
-                    id="modalStreet"
-                    type="text"
-                    required
-                    placeholder="e.g. 12/4, South Street"
-                    className="address-form-input"
-                    value={formData.street}
-                    onChange={(e) => setFormData({ ...formData, street: e.target.value })}
-                    disabled={isSubmitting}
-                  />
-                </div>
+                  <div className="address-form-field full-width">
+                    <label htmlFor="modalStreet" className="address-form-label">
+                      Street Address, Flat / House No. <span className="req">*</span>
+                    </label>
+                    <input
+                      id="modalStreet"
+                      type="text"
+                      required
+                      placeholder="e.g. 12/4, South Street"
+                      className="address-form-input"
+                      value={formData.street}
+                      onChange={(e) => setFormData({ ...formData, street: e.target.value })}
+                      disabled={isSubmitting}
+                    />
+                  </div>
 
-                <div className="address-form-field full-width">
-                  <label htmlFor="modalColony" className="address-form-label">
-                    Area / Locality / Colony
-                  </label>
-                  <input
-                    id="modalColony"
-                    type="text"
-                    placeholder="e.g. NGO Colony"
-                    className="address-form-input"
-                    value={formData.colony}
-                    onChange={(e) => setFormData({ ...formData, colony: e.target.value })}
-                    disabled={isSubmitting}
-                  />
-                </div>
+                  <div className="address-form-field full-width">
+                    <label htmlFor="modalColony" className="address-form-label">
+                      Area / Locality / Colony
+                    </label>
+                    <input
+                      id="modalColony"
+                      type="text"
+                      placeholder="e.g. NGO Colony"
+                      className="address-form-input"
+                      value={formData.colony}
+                      onChange={(e) => setFormData({ ...formData, colony: e.target.value })}
+                      disabled={isSubmitting}
+                    />
+                  </div>
 
-                <div className="address-form-field">
-                  <label htmlFor="modalCity" className="address-form-label">
-                    City <span className="req">*</span>
-                  </label>
-                  <input
-                    id="modalCity"
-                    type="text"
-                    required
-                    className="address-form-input"
-                    value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    disabled={isSubmitting}
-                  />
-                </div>
+                  <div className="address-form-field">
+                    <label htmlFor="modalCity" className="address-form-label">
+                      City <span className="req">*</span>
+                    </label>
+                    <input
+                      id="modalCity"
+                      type="text"
+                      required
+                      className="address-form-input"
+                      value={formData.city}
+                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      disabled={isSubmitting}
+                    />
+                  </div>
 
-                <div className="address-form-field">
-                  <label htmlFor="modalPincode" className="address-form-label">
-                    PIN Code (6 digits) <span className="req">*</span>
-                  </label>
-                  <input
-                    id="modalPincode"
-                    type="text"
-                    required
-                    maxLength={6}
-                    placeholder="627007"
-                    className="address-form-input"
-                    value={formData.pincode}
-                    onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
-                    disabled={isSubmitting}
-                  />
-                </div>
+                  <div className="address-form-field">
+                    <label htmlFor="modalPincode" className="address-form-label">
+                      PIN Code (6 digits) <span className="req">*</span>
+                    </label>
+                    <input
+                      id="modalPincode"
+                      type="text"
+                      required
+                      maxLength={6}
+                      placeholder="627007"
+                      className="address-form-input"
+                      value={formData.pincode}
+                      onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
+                      disabled={isSubmitting}
+                    />
+                  </div>
 
-                <div className="address-form-field full-width">
-                  <label className="address-form-label">Address Type</label>
-                  <div className="address-tag-pill-options">
-                    {(['Home', 'Work', 'Other'] as const).map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        className={`address-tag-pill-btn ${formData.tag === tag ? 'active' : ''}`}
-                        onClick={() => setFormData({ ...formData, tag })}
-                        disabled={isSubmitting}
-                      >
-                        {tag}
-                      </button>
-                    ))}
+                  <div className="address-form-field full-width">
+                    <label className="address-form-label">Address Type</label>
+                    <div className="address-tag-pill-options">
+                      {(['Home', 'Work', 'Other'] as const).map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          className={`address-tag-pill-btn ${formData.tag === tag ? 'active' : ''}`}
+                          onClick={() => setFormData({ ...formData, tag })}
+                          disabled={isSubmitting}
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="address-form-field full-width" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+                    <input
+                      id="modalDefault"
+                      type="checkbox"
+                      checked={formData.isDefault}
+                      onChange={(e) => setFormData({ ...formData, isDefault: e.target.checked })}
+                      disabled={isSubmitting}
+                      style={{ accentColor: '#7E3540', width: '16px', height: '16px' }}
+                    />
+                    <label htmlFor="modalDefault" style={{ fontSize: '13px', color: '#495240', cursor: 'pointer' }}>
+                      Set as default delivery address
+                    </label>
                   </div>
                 </div>
 
-                <div className="address-form-field full-width" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-                  <input
-                    id="modalDefault"
-                    type="checkbox"
-                    checked={formData.isDefault}
-                    onChange={(e) => setFormData({ ...formData, isDefault: e.target.checked })}
+                <div className="address-modal-actions">
+                  <button
+                    type="button"
+                    className="address-modal-cancel-btn"
+                    onClick={() => setIsModalOpen(false)}
                     disabled={isSubmitting}
-                    style={{ accentColor: '#7E3540', width: '16px', height: '16px' }}
-                  />
-                  <label htmlFor="modalDefault" style={{ fontSize: '13px', color: '#495240', cursor: 'pointer' }}>
-                    Set as default delivery address
-                  </label>
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="address-modal-save-btn" disabled={isSubmitting}>
+                    {isSubmitting ? 'Saving...' : 'Save Address'}
+                  </button>
                 </div>
-              </div>
-
-              <div className="address-modal-actions">
-                <button
-                  type="button"
-                  className="address-modal-cancel-btn"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="address-modal-save-btn" disabled={isSubmitting}>
-                  {isSubmitting ? 'Saving...' : 'Save Address'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

@@ -24,12 +24,12 @@ const AboutHero: React.FC = () => {
         <div className="about-hero-content">
           <div className="about-hero-badge" data-parallax-speed="-0.06">
             <span className="about-hero-badge-line" aria-hidden="true" />
-            <span className="about-hero-badge-text">ABOUT THE GIFTED PENCIL</span>
+            <span className="about-hero-badge-text">About Us</span>
             <span className="about-hero-badge-line" aria-hidden="true" />
           </div>
 
           <h1 className="about-hero-heading">
-            <span className="about-hero-heading-line1">The Story Behind</span>
+            <span className="about-hero-heading-line1">Tuka Bloom ×</span>
             <span className="about-hero-heading-line2">
               The <span className="about-hero-heading-script">Gifted Pencil</span>
               <span className="about-hero-heart-flourish-wrap" data-parallax-speed="-0.10" aria-hidden="true">
@@ -53,7 +53,9 @@ const AboutHero: React.FC = () => {
           </h1>
 
           <p className="about-hero-description">
-            A brand born from a love for journaling, self-discovery, and meaningful growth.
+            Where Intention Meets Expression.
+            <br /><br />
+            We believe that every beautiful transformation begins with a thought, an intention and a small step towards becoming the person we aspire to be.
           </p>
 
           <div className="about-hero-cta-wrap">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import logoImg from '../assets/logo-1-transparent.png'
@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { ApiError } from '../services/api'
 
 const Login: React.FC = () => {
-  const { login } = useAuth()
+  const { login, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -91,10 +91,115 @@ const Login: React.FC = () => {
     }
   }
 
+  const handleGoogleCredentialResponse = useCallback(
+    async (response: { credential?: string }) => {
+      if (!response?.credential) {
+        setStatusMessage({
+          type: 'error',
+          text: 'Failed to obtain Google credential token. Please try again.',
+        })
+        return
+      }
+
+      setIsSubmitting(true)
+      setStatusMessage(null)
+
+      try {
+        await loginWithGoogle(response.credential)
+        setStatusMessage({
+          type: 'success',
+          text: 'Welcome back! Login successful.',
+        })
+        const stateFrom = (location.state as any)?.from
+        const destination =
+          typeof stateFrom === 'string'
+            ? stateFrom
+            : stateFrom?.pathname || '/profile'
+        setTimeout(() => {
+          navigate(destination, { replace: true })
+        }, 400)
+      } catch (err: any) {
+        if (err instanceof ApiError) {
+          setStatusMessage({
+            type: 'error',
+            text: err.message || 'Google authentication failed.',
+          })
+        } else {
+          setStatusMessage({
+            type: 'error',
+            text: err?.message || 'Google authentication failed. Please try again.',
+          })
+        }
+      } finally {
+        setIsSubmitting(false)
+      }
+    },
+    [location.state, loginWithGoogle, navigate]
+  )
+
+  useEffect(() => {
+    const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+    if (!googleClientId) return
+
+    const initGis = () => {
+      if (window.google?.accounts?.id) {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: handleGoogleCredentialResponse,
+          auto_select: false,
+        })
+      }
+    }
+
+    if (window.google?.accounts?.id) {
+      initGis()
+    } else {
+      const interval = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          initGis()
+          clearInterval(interval)
+        }
+      }, 300)
+      return () => clearInterval(interval)
+    }
+  }, [handleGoogleCredentialResponse])
+
   const handleGoogleClick = () => {
-    setStatusMessage({
-      type: 'success',
-      text: 'Google Sign-In integration is coming soon.',
+    const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+    if (!googleClientId) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Google Sign-In is not configured yet (missing VITE_GOOGLE_CLIENT_ID).',
+      })
+      return
+    }
+
+    if (!window.google?.accounts?.id) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Google Identity Services is loading. Please check your internet connection and try again.',
+      })
+      return
+    }
+
+    // Ensure client is initialized
+    window.google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: handleGoogleCredentialResponse,
+      auto_select: false,
+    })
+
+    // Prompt the Google One Tap / sign-in interface
+    window.google.accounts.id.prompt((notification: any) => {
+      if (notification?.isNotDisplayed?.() || notification?.isSkippedMoment?.()) {
+        const reason = notification?.getNotDisplayedReason?.() || notification?.getSkippedReason?.()
+        if (reason === 'suppressed_by_user' || reason === 'opt_out_or_no_session') {
+          setStatusMessage({
+            type: 'error',
+            text: 'Google prompt was closed or suppressed by browser privacy settings.',
+          })
+        }
+      }
     })
   }
 

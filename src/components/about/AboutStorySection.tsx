@@ -3,15 +3,8 @@ import storyImg from '../../assets/about us/brand_story.png'
 
 const AboutStorySection: React.FC = () => {
   return (
-    <section id="our-story" className="about-story-row-section" aria-label="Our Brand Story">
+    <section id="our-story" className="about-story-row-section" aria-label="About Story">
       <div className="about-section-container">
-        {/* Centered Section Header */}
-        <div className="about-section-header reveal-on-scroll">
-          <span className="about-section-header-line" aria-hidden="true" />
-          <h2 className="about-section-title">Our Brand Story</h2>
-          <span className="about-section-header-line" aria-hidden="true" />
-        </div>
-
         {/* 2-Column Layout */}
         <div className="about-story-row-grid">
           {/* Left: Capsule Framed Image */}
@@ -31,14 +24,10 @@ const AboutStorySection: React.FC = () => {
           {/* Right: Narrative Text */}
           <div className="about-story-row-text-col reveal-slide-right">
             <p className="about-narrative-paragraph">
-              The Gifted Pencil began with a simple belief: that journaling has the power to transform
-              everyday thoughts into a more intentional, joyful life.
+              Together, we bring you a collection of products that go beyond the ordinary. Products designed not just to be used, but to be experienced.
             </p>
             <p className="about-narrative-paragraph">
-              What started as a personal passion for writing, reflecting, and setting goals evolved
-              into a brand dedicated to helping others do the same. Today, we create beautiful,
-              high-quality journals that become trusted companions on life's many journeys—through
-              dreams, challenges, milestones, and everything in between.
+              From lighting a candle and setting an intention to writing down your dreams and taking action towards them, every little ritual is an opportunity to reconnect with yourself.
             </p>
           </div>
         </div>

@@ -1,5 +1,4 @@
 import React from 'react'
-import { Sprout, Heart, Sparkles } from 'lucide-react'
 import missionImg from '../../assets/about us/our-mission.png'
 
 const AboutMission: React.FC = () => {
@@ -22,19 +21,8 @@ const AboutMission: React.FC = () => {
 
         {/* Center: Mission Title & Narrative */}
         <div className="about-mission-content-col reveal-slide-right">
-          <div className="about-pill-badge-wrap">
-            <span className="about-pill-badge-line" aria-hidden="true" />
-            <span className="about-pill-badge">Our Mission</span>
-            <span className="about-pill-badge-line" aria-hidden="true" />
-          </div>
-
-          <h2 className="about-mission-heading">
-            A More Mindful,<br />Meaningful You
-          </h2>
-
-          <p className="about-mission-desc">
-            To create thoughtfully designed journals that inspire self-reflection, creativity,
-            gratitude, and personal growth—one page at a time.
+          <p className="about-mission-desc" style={{ fontSize: '18px', fontWeight: 500, color: '#252020', lineHeight: 1.6, maxWidth: '100%' }}>
+            Tuka Bloom and The Gifted Pencil come together with a shared vision of bringing more mindfulness, creativity and purpose into everyday life.
           </p>
         </div>
 
@@ -42,38 +30,12 @@ const AboutMission: React.FC = () => {
         <div className="about-mission-pillars-col" data-parallax-speed="-0.07">
           <div className="about-mission-divider hide-mobile" aria-hidden="true" />
           <div className="about-mission-pillars-list">
-            {/* Pillar 1 */}
-            <div className="about-pillar-item">
-              <div className="about-pillar-icon-wrap" aria-hidden="true">
-                <Sprout size={20} strokeWidth={1.8} />
-              </div>
-              <div className="about-pillar-text">
-                <h3 className="about-pillar-title">Reflect</h3>
-                <p className="about-pillar-desc">Gain clarity and perspective</p>
-              </div>
-            </div>
-
-            {/* Pillar 2 */}
-            <div className="about-pillar-item">
-              <div className="about-pillar-icon-wrap" aria-hidden="true">
-                <Heart size={20} strokeWidth={1.8} />
-              </div>
-              <div className="about-pillar-text">
-                <h3 className="about-pillar-title">Grow</h3>
-                <p className="about-pillar-desc">Build positive habits</p>
-              </div>
-            </div>
-
-            {/* Pillar 3 */}
-            <div className="about-pillar-item">
-              <div className="about-pillar-icon-wrap" aria-hidden="true">
-                <Sparkles size={20} strokeWidth={1.8} />
-              </div>
-              <div className="about-pillar-text">
-                <h3 className="about-pillar-title">Thrive</h3>
-                <p className="about-pillar-desc">Create a life you love</p>
-              </div>
-            </div>
+            <p className="about-mission-desc" style={{ maxWidth: '100%' }}>
+              Tuka Bloom is born from the belief that even the smallest flame can create a meaningful moment. Through intention candles, mindful rituals and thoughtfully curated products, we encourage people to pause, reconnect with themselves and bring intention into their daily lives.
+            </p>
+            <p className="about-mission-desc" style={{ maxWidth: '100%' }}>
+              The Gifted Pencil celebrates the power of words, thoughts and self-expression. Through thoughtfully designed journals, planners and creative stationery, we inspire individuals to discover themselves, set meaningful goals, embrace gratitude and document their personal growth journey.
+            </p>
           </div>
         </div>
       </div>

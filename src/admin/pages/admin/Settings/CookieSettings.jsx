@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import axios from 'axios';
+import { sanitizeHtml } from '../../../utils/sanitizeHtml';
 
 function CookieSettings() {
   const [cookieData, setCookieData] = useState({
@@ -401,7 +402,7 @@ function CookieSettings() {
               <p className="text-sm text-gray-500 mb-6">Last Updated: {cookieData.updatedAt}</p>
               <div
                 className="prose prose-slate max-w-none"
-                dangerouslySetInnerHTML={{ __html: cookieData.content }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(cookieData.content) }}
               />
             </div>
 

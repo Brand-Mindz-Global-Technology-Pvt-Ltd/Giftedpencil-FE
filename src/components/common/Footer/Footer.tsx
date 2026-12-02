@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Heart } from 'lucide-react'
 import logoImg from '../../../assets/Logo.jpg'
 
 const Footer = () => {
@@ -191,8 +190,15 @@ const Footer = () => {
       {/* Bottom Copyright Bar */}
       <div className="footer-bottom-bar">
         <p className="copyright-text">
-          &copy; 2026 The Gifted Pencil. All Rights Reserved.{' '}
-          <Heart size={14} className="copyright-heart" />
+          Copyright &copy; 2026 The Gifted Pencil All rights reserved. Made with ❤️ by{' '}
+          <a
+            href="https://brandmindz.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '2px' }}
+          >
+            Brand Mindz
+          </a>
         </p>
       </div>
     </footer>

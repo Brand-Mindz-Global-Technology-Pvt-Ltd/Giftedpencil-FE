@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import axios from 'axios';
+import { sanitizeHtml } from '../../../utils/sanitizeHtml';
 
 function TermsSettings() {
   const [termsData, setTermsData] = useState({
@@ -350,7 +351,7 @@ function TermsSettings() {
               <p className="text-xs text-gray-500 mb-6">Last Updated: {termsData.lastUpdated}</p>
               <div
                 className="prose max-w-none"
-                dangerouslySetInnerHTML={{ __html: termsData.content }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(termsData.content) }}
               />
             </div>
             <div className="p-4 border-t border-gray-200 flex justify-end">

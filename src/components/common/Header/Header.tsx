@@ -22,25 +22,16 @@ const Header = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
-  // State for user-clicked selection and scroll-spy detected section
-  const [clickedSection, setClickedSection] = useState<NavSection | null>(null)
-  const [scrolledSection, setScrolledSection] = useState<NavSection | null>(null)
-
-  // Derived active section based on route, hash, click, or scroll
-  const activeSection: NavSection = isShop
-    ? 'shop'
-    : isAbout
-      ? 'about'
-      : isContact
-        ? 'contact'
-        : !isHome
-          ? null
-          : clickedSection ||
-            (location.hash === '#our-story'
-              ? 'about'
-              : location.hash === '#footer'
-                ? 'contact'
-                : scrolledSection || 'home')
+  // Active navigation section depends ONLY on current page route, never on scroll position
+  const activeSection: NavSection = isHome
+    ? 'home'
+    : isShop
+      ? 'shop'
+      : isAbout
+        ? 'about'
+        : isContact
+          ? 'contact'
+          : null
 
   const [indicatorStyle, setIndicatorStyle] = useState({
     left: 0,
@@ -53,8 +44,6 @@ const Header = () => {
   const shopRef = useRef<HTMLAnchorElement | null>(null)
   const aboutRef = useRef<HTMLAnchorElement | null>(null)
   const contactRef = useRef<HTMLAnchorElement | null>(null)
-  const isClickScrollRef = useRef(false)
-  const scrollTimeoutRef = useRef<number | null>(null)
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen((prev) => !prev)
@@ -98,82 +87,19 @@ const Header = () => {
     }
 
     const rafId = requestAnimationFrame(measureIndicator)
+    const timeoutId = window.setTimeout(measureIndicator, 60)
     window.addEventListener('resize', measureIndicator)
 
     return () => {
       cancelAnimationFrame(rafId)
+      clearTimeout(timeoutId)
       window.removeEventListener('resize', measureIndicator)
     }
   }, [activeSection, isHome, isContact, isAbout, isShop])
 
-  // Scroll spy to update active indicator as user scrolls
-  useEffect(() => {
-    if (!isHome) return
-
-    const handleScroll = () => {
-      if (isClickScrollRef.current) return
-
-      const scrollY = window.scrollY
-      const docHeight = document.documentElement.scrollHeight
-      const winHeight = window.innerHeight
-
-      // If near bottom of the page, highlight Contact Us (Footer)
-      if (scrollY + winHeight >= docHeight - 140) {
-        setScrolledSection('contact')
-        return
-      }
-
-      const footerEl = document.getElementById('footer')
-      if (footerEl) {
-        const fRect = footerEl.getBoundingClientRect()
-        if (fRect.top <= winHeight * 0.45) {
-          setScrolledSection('contact')
-          return
-        }
-      }
-
-      const storyEl = document.getElementById('our-story')
-      if (storyEl) {
-        const sRect = storyEl.getBoundingClientRect()
-        if (sRect.top <= 240 && sRect.bottom >= 120) {
-          setScrolledSection('about')
-          return
-        }
-      }
-
-      // If near top of the page
-      if (scrollY < 300) {
-        setScrolledSection('home')
-      }
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [isHome])
-
-  useEffect(() => {
-    return () => {
-      if (scrollTimeoutRef.current) {
-        clearTimeout(scrollTimeoutRef.current)
-      }
-    }
-  }, [])
-
-  const triggerClickScroll = (section: NavSection) => {
-    closeMobileMenu()
-    setClickedSection(section)
-
-    isClickScrollRef.current = true
-    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current)
-    scrollTimeoutRef.current = window.setTimeout(() => {
-      isClickScrollRef.current = false
-      setClickedSection(null)
-    }, 900)
-  }
-
   const handleHomeClick = (e: React.MouseEvent) => {
     e.preventDefault()
-    triggerClickScroll('home')
+    closeMobileMenu()
 
     if (isHome) {
       const heroEl = document.getElementById('hero') || document.querySelector('.hero-banner')
@@ -189,7 +115,7 @@ const Header = () => {
 
   const handleShopClick = (e: React.MouseEvent) => {
     e.preventDefault()
-    triggerClickScroll('shop')
+    closeMobileMenu()
 
     if (isShop) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -200,7 +126,7 @@ const Header = () => {
 
   const handleAboutClick = (e: React.MouseEvent) => {
     e.preventDefault()
-    triggerClickScroll('about')
+    closeMobileMenu()
 
     if (isAbout) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -211,7 +137,7 @@ const Header = () => {
 
   const handleContactClick = (e: React.MouseEvent) => {
     e.preventDefault()
-    triggerClickScroll('contact')
+    closeMobileMenu()
 
     if (isContact) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -419,7 +345,7 @@ const Header = () => {
                 <li>
                   <Link
                     to="/shop"
-                    className={`mobile-nav-link ${location.pathname === '/shop' ? 'active' : ''}`}
+                    className={`mobile-nav-link ${activeSection === 'shop' ? 'active' : ''}`}
                     onClick={closeMobileMenu}
                   >
                     <ShoppingBag size={18} strokeWidth={1.75} className="mobile-nav-icon" aria-hidden="true" />

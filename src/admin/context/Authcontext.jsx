@@ -51,11 +51,8 @@ export const AuthProvider = ({ children }) => {
 
     /* ---------- LOGOUT ---------- */
     const logout = useCallback(() => {
-        logoutUser();
+        void logoutUser();
         setUser(null);
-
-        localStorage.removeItem("admin");
-        localStorage.removeItem("token");
     }, []);
 
     /* ---------- FORGOT PASSWORD ---------- */

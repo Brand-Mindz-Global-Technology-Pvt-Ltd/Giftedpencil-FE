@@ -42,11 +42,11 @@ const AboutUs: React.FC = () => {
 
       {/* 6. CTA Banner */}
       <CTA
-        heading="Start Your Journaling Journey"
-        description="Discover journals designed to help you reflect, grow, and create the life you envision."
+        heading="Tuka Bloom × The Gifted Pencil"
+        description="Light your intentions. Write your dreams. Create your story."
         buttonText="Shop Our Journals →"
         imageSrc={ctaImg}
-        imageAlt="Open journal with Write Reflect Grow and flowers"
+        imageAlt="Tuka Bloom × The Gifted Pencil"
         onButtonClick={() => navigate('/shop')}
       />
     </div>

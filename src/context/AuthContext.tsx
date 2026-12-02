@@ -15,6 +15,8 @@ import {
   type SafeUser,
   type RegisterPayload,
   type LoginPayload,
+  type EmailOtpVerifyPayload,
+  type CompleteVerifiedRegistrationPayload,
 } from '../services/api'
 
 export interface AuthContextType {
@@ -23,7 +25,14 @@ export interface AuthContextType {
   isAuthenticated: boolean
   isLoading: boolean
   login: (credentials: LoginPayload) => Promise<{ user: SafeUser; token: string }>
+  loginWithGoogle: (idToken: string) => Promise<{ user: SafeUser; token: string }>
   register: (data: RegisterPayload) => Promise<{ user: SafeUser; message: string }>
+  verifyRegistrationOtp: (
+    payload: EmailOtpVerifyPayload
+  ) => Promise<{ user: SafeUser; token: string; message: string }>
+  completeVerifiedRegistration: (
+    payload: CompleteVerifiedRegistrationPayload
+  ) => Promise<{ user: SafeUser; token: string; message: string }>
   logout: () => Promise<void>
   refreshUser: () => Promise<SafeUser | null>
 }
@@ -120,6 +129,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }
 
   /**
+   * Log in user via Google ID token, store token and hydrate auth state
+   */
+  const loginWithGoogle = async (
+    idToken: string
+  ): Promise<{ user: SafeUser; token: string }> => {
+    const res = await authApi.googleLogin({ idToken })
+
+    setStoredToken(res.token, true)
+    setToken(res.token)
+    setUser(res.user)
+
+    return { user: res.user, token: res.token }
+  }
+
+  /**
    * Register a new customer account
    */
   const register = async (
@@ -127,6 +151,36 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   ): Promise<{ user: SafeUser; message: string }> => {
     const res = await authApi.register(data)
     return { user: res.user, message: res.message }
+  }
+
+  /**
+   * Complete email-OTP registration, store issued JWT, and hydrate auth state
+   */
+  const verifyRegistrationOtp = async (
+    payload: EmailOtpVerifyPayload
+  ): Promise<{ user: SafeUser; token: string; message: string }> => {
+    const res = await authApi.verifyRegisterOtp(payload)
+
+    setStoredToken(res.token, true)
+    setToken(res.token)
+    setUser(res.user)
+
+    return { user: res.user, token: res.token, message: res.message }
+  }
+
+  /**
+   * Complete two-step email-verified registration, store issued JWT, and hydrate auth state
+   */
+  const completeVerifiedRegistration = async (
+    payload: CompleteVerifiedRegistrationPayload
+  ): Promise<{ user: SafeUser; token: string; message: string }> => {
+    const res = await authApi.completeVerifiedRegistration(payload)
+
+    setStoredToken(res.token, true)
+    setToken(res.token)
+    setUser(res.user)
+
+    return { user: res.user, token: res.token, message: res.message }
   }
 
   /**
@@ -172,7 +226,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isAuthenticated,
         isLoading,
         login,
+        loginWithGoogle,
         register,
+        verifyRegistrationOtp,
+        completeVerifiedRegistration,
         logout,
         refreshUser,
       }}

@@ -7,6 +7,7 @@ import {
   Boxes,
   Settings2,
   MessageSquare,
+  Star,
 } from "lucide-react";
 
 export const navItems = [
@@ -21,6 +22,11 @@ export const navItems = [
     label: "Orders",
     icon: ShoppingCart,
     to: "/admin/orders",
+  },
+  {
+    label: "Reviews",
+    icon: Star,
+    to: "/admin/reviews",
   },
   {
     label: "Enquiries",

@@ -52,28 +52,20 @@ export default function Login() {
     );
 
     return (
-        <div className="min-h-screen bg-slate-100">
-            {/* TOP NAVBAR */}
-            <header className="bg-slate-900 flex items-center px-4 sm:px-6 h-12 sm:h-14">
-                <img
-                    src={logo}
-                    alt="The Gifted Pencil"
-                    className="h-8 sm:h-9 w-auto object-contain rounded"
-                    loading="lazy"
-                />
-            </header>
-
+        <div className="admin-login-page min-h-screen w-full bg-[#FAF7F5] flex items-center justify-center overflow-x-hidden">
             {/* PAGE CONTENT */}
-            <main className="flex items-center justify-center px-4 py-8 sm:py-10">
+            <main className="w-full flex items-center justify-center px-4 py-8 sm:py-10">
                 <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 sm:p-8">
                     {/* HEADER */}
                     <div className="text-center mb-6">
-                        <img
-                            src={logo}
-                            alt="The Gifted Pencil"
-                            className="mx-auto w-24 sm:w-28 h-auto max-h-14 object-contain rounded"
-                            loading="lazy"
-                        />
+                        <div className="admin-login-logo-wrap">
+                            <img
+                                src={logo}
+                                alt="The Gifted Pencil"
+                                className="admin-login-logo"
+                                loading="lazy"
+                            />
+                        </div>
                         <h1 className="mt-3 font-bold text-slate-900 text-xl sm:text-2xl">
                             Welcome Back!
                         </h1>

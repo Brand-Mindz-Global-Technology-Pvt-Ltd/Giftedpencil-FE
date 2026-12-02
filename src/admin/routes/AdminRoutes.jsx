@@ -4,9 +4,8 @@ import {
   Routes,
   Route,
   Navigate,
-  useSearchParams,
 } from "react-router-dom";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense } from "react";
 
 
 /* ---------------- Lazy Imports ---------------- */
@@ -22,6 +21,7 @@ const Profile = lazy(() => import("../pages/admin/Profile/Profile"));
 const Setting = lazy(() => import("../pages/admin/Settings/Setting"));
 const Category = lazy(() => import("../pages/admin/category/Categorypage.jsx"));
 const Enquiries = lazy(() => import("../pages/admin/Enquiries"));
+const Reviews = lazy(() => import("../pages/admin/Reviews"));
 
 import { SliderProvider } from "../context/SliderContext";
 import { BannerProvider } from "../context/BannerContext";
@@ -30,39 +30,23 @@ import { DashboardProvider } from "../context/Dashboardcontext.jsx";
 import { OrderProvider } from "../context/OrderContext.jsx";
 import { CustomerProvider } from '../context/CustomerContext.jsx';
 import { ContactProvider } from '../context/ContactContext.jsx';
+import { ReviewProvider } from '../context/ReviewContext.jsx';
 /* =================================================
    ADMIN ROUTES
 ================================================= */
 
 export default function AdminRoutes() {
-  const [searchParams] = useSearchParams();
-  const adminIdFromUrl = searchParams.get("id");
-
   /* -------------------------------------------------
-     Sync URL id -> localStorage admin object
+     Auth Guard (requires both admin record & JWT token)
   ------------------------------------------------- */
-  useEffect(() => {
-    if (!adminIdFromUrl) return;
-    const storedAdmin = JSON.parse(
-      localStorage.getItem("admin") || "{}"
-    );
-    // Update only if different
-    if (storedAdmin.id !== adminIdFromUrl) {
-      localStorage.setItem(
-        "admin",
-        JSON.stringify({
-          ...storedAdmin,
-          id: adminIdFromUrl,
-        })
-      );
-    }
-  }, [adminIdFromUrl]);
-
-  /* -------------------------------------------------
-     Auth Guard (basic – frontend only)
-  ------------------------------------------------- */
-  const admin = JSON.parse(localStorage.getItem("admin"));
-  if (!admin?.id) {
+  let admin = null;
+  try {
+    admin = JSON.parse(localStorage.getItem("admin") || "null");
+  } catch {
+    admin = null;
+  }
+  const token = localStorage.getItem("token");
+  if (!admin?.id || !token || !token.trim()) {
     return <Navigate to="/admin/login" replace />;
   }
 
@@ -93,6 +77,11 @@ export default function AdminRoutes() {
           <ContactProvider>
             <Enquiries />
           </ContactProvider>
+        } />
+        <Route path="reviews" element={
+          <ReviewProvider>
+            <Reviews />
+          </ReviewProvider>
         } />
         <Route path="contacts" element={<Navigate to="/admin/enquiries" replace />} />
         <Route path="inventory" element={

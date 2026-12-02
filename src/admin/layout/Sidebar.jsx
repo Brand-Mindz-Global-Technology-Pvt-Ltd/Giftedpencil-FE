@@ -2,6 +2,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { LogOut, X, ChevronDown, ChevronRight } from "lucide-react";
 import axios from "axios";
+import api from "../api/axios.js";
 import defaultLogo from "../assets/Imgaes/Logo.jpg";
 import { navItems } from "./navItems";
 
@@ -9,7 +10,9 @@ export default function Sidebar({ onClose, onLogout }) {
   const location = useLocation();
   const [openMenu, setOpenMenu] = useState(null);
   const [logo, setLogo] = useState(defaultLogo);
+  const [logoError, setLogoError] = useState(false);
   const [logoLoading, setLogoLoading] = useState(true);
+  const [pendingReviewsCount, setPendingReviewsCount] = useState(0);
 
   const admin = JSON.parse(localStorage.getItem("admin") || "null");
   const adminId = admin?.id;
@@ -40,6 +43,7 @@ export default function Sidebar({ onClose, onLogout }) {
           }
         );
         if (response.data.success && response.data.data?.logo) {
+          setLogoError(false);
           setLogo(response.data.data.logo);
         }
       } catch (err) {
@@ -58,6 +62,28 @@ export default function Sidebar({ onClose, onLogout }) {
     if (activeParent) setOpenMenu(activeParent.label);
   }, [location.pathname]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const loadPendingReviews = async () => {
+      if (!token) return;
+      try {
+        const res = await api.get("/api/admin/reviews/summary");
+        if (!cancelled) {
+          setPendingReviewsCount(Number(res.data?.data?.pendingCount || 0));
+        }
+      } catch {
+        // Non-blocking: sidebar continues operating cleanly even before migration
+      }
+    };
+    loadPendingReviews();
+    const handleUpdated = () => loadPendingReviews();
+    window.addEventListener("admin-reviews-updated", handleUpdated);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("admin-reviews-updated", handleUpdated);
+    };
+  }, [token, location.pathname]);
+
   const toggleMenu = (label) => {
     setOpenMenu(prev => (prev === label ? null : label));
   };
@@ -69,15 +95,21 @@ export default function Sidebar({ onClose, onLogout }) {
       <header className="h-16 flex items-center justify-center relative border-b border-[#FAECE0] px-4 bg-white shrink-0">
         {logoLoading ? (
           <div className="h-10 w-36 bg-[#FAECE0]/40 animate-pulse rounded-md" />
+        ) : logoError || !logo || logo === defaultLogo ? (
+          <div className="admin-sidebar-logo-wrap">
+            <img
+              src={defaultLogo}
+              alt="The Gifted Pencil"
+              className="admin-sidebar-logo-default transition-all duration-200"
+            />
+          </div>
         ) : (
           <div className="h-12 w-full flex items-center justify-center">
             <img
-              src={logo || defaultLogo}
+              src={logo}
               alt="The Gifted Pencil"
-              className="max-h-11 w-auto max-w-[190px] object-contain transition-all duration-200"
-              onError={(e) => {
-                e.currentTarget.src = defaultLogo;
-              }}
+              className="admin-sidebar-logo-custom transition-all duration-200"
+              onError={() => setLogoError(true)}
             />
           </div>
         )}
@@ -119,10 +151,17 @@ export default function Sidebar({ onClose, onLogout }) {
                     <Icon size={18} className="flex-shrink-0 transition-transform duration-150 group-hover:scale-105" />
                     <span className="truncate">{item.label}</span>
                   </span>
-                  <ChevronRight
-                    size={14}
-                    className="opacity-0 group-hover:opacity-100 transition-all duration-150 flex-shrink-0"
-                  />
+                  <span className="flex items-center gap-1.5 flex-shrink-0">
+                    {item.label === "Reviews" && pendingReviewsCount > 0 && (
+                      <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                        {pendingReviewsCount}
+                      </span>
+                    )}
+                    <ChevronRight
+                      size={14}
+                      className="opacity-0 group-hover:opacity-100 transition-all duration-150 flex-shrink-0"
+                    />
+                  </span>
                 </NavLink>
               );
             }

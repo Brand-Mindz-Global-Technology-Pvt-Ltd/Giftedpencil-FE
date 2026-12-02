@@ -1,0 +1,788 @@
+import logoImg from '../assets/Logo.jpg'
+import type { BackendOrder } from '../services/api'
+
+/**
+ * Optional tax/invoice fields if provided by backend in future responses.
+ */
+type OrderWithOptionalInvoiceFields = BackendOrder & {
+  invoice_number?: string | null
+  tax_amount?: number | string | null
+  tax?: number | string | null
+  gst_amount?: number | string | null
+  total_quantity?: number
+}
+
+interface EmbeddedJpeg {
+  bytes: Uint8Array
+  width: number
+  height: number
+}
+
+const PAGE_WIDTH = 595.28
+const PAGE_HEIGHT = 841.89
+const MARGIN_X = 42
+const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
+
+function sanitizePdfText(input: unknown): string {
+  return String(input ?? '')
+    .replace(/₹/g, 'Rs. ')
+    .replace(/[–—]/g, '-')
+    .replace(/[•·]/g, '-')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function escapePdfLiteral(text: string): string {
+  return sanitizePdfText(text)
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)')
+}
+
+function formatInr(amount: number | string | undefined | null): string {
+  const num = Number(amount)
+  if (!Number.isFinite(num)) return 'Rs. 0.00'
+  return `Rs. ${num.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
+function formatInvoiceDate(dateStr?: string): string {
+  if (!dateStr) return '-'
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return sanitizePdfText(dateStr)
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function wrapText(text: string, maxCharsPerLine: number): string[] {
+  const clean = sanitizePdfText(text)
+  if (!clean) return []
+  const words = clean.split(' ')
+  const lines: string[] = []
+  let current = ''
+
+  for (const word of words) {
+    if (!current) {
+      if (word.length <= maxCharsPerLine) {
+        current = word
+      } else {
+        for (let i = 0; i < word.length; i += maxCharsPerLine) {
+          lines.push(word.slice(i, i + maxCharsPerLine))
+        }
+      }
+      continue
+    }
+
+    if (current.length + 1 + word.length <= maxCharsPerLine) {
+      current += ` ${word}`
+    } else {
+      lines.push(current)
+      if (word.length <= maxCharsPerLine) {
+        current = word
+      } else {
+        for (let i = 0; i < word.length; i += maxCharsPerLine) {
+          const chunk = word.slice(i, i + maxCharsPerLine)
+          if (i + maxCharsPerLine < word.length) {
+            lines.push(chunk)
+          } else {
+            current = chunk
+          }
+        }
+      }
+    }
+  }
+
+  if (current) lines.push(current)
+  return lines
+}
+
+function approximateTextWidth(text: string, fontSize: number, bold = false): number {
+  const clean = sanitizePdfText(text)
+  let units = 0
+  for (let i = 0; i < clean.length; i += 1) {
+    const ch = clean[i]
+    if ('ilI.,:;\'"!| '.includes(ch)) units += 0.28
+    else if ('mwMW@%'.includes(ch)) units += 0.82
+    else if (ch >= 'A' && ch <= 'Z') units += 0.66
+    else units += 0.54
+  }
+  return units * fontSize * (bold ? 1.04 : 1)
+}
+
+function pdfY(topPt: number): number {
+  return Number((PAGE_HEIGHT - topPt).toFixed(2))
+}
+
+/**
+ * Loads Logo.jpg onto an offscreen canvas cropped tightly around the wordmark
+ * on a warm cream backdrop matching the invoice header.
+ */
+async function loadBrandLogoJpeg(): Promise<EmbeddedJpeg | null> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return null
+  }
+
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image()
+      el.onload = () => resolve(el)
+      el.onerror = () => reject(new Error('Failed to load brand logo'))
+      el.src = logoImg
+    })
+
+    const srcW = img.naturalWidth || 4167
+    const srcH = img.naturalHeight || 4167
+    // Crop out excess outer white padding while preserving artwork margin
+    const cropX = Math.round(srcW * 0.22)
+    const cropY = Math.round(srcH * 0.355)
+    const cropW = Math.round(srcW * 0.56)
+    const cropH = Math.round(srcH * 0.29)
+
+    const targetW = 448
+    const targetH = Math.max(120, Math.round((cropH / cropW) * targetW))
+
+    const canvas = document.createElement('canvas')
+    canvas.width = targetW
+    canvas.height = targetH
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+
+    // Match warm cream header background and multiply white JPEG pixels away
+    ctx.fillStyle = '#FFF7F1'
+    ctx.fillRect(0, 0, targetW, targetH)
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH)
+    ctx.globalCompositeOperation = 'source-over'
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92)
+    )
+    if (!blob) return null
+
+    const buffer = await blob.arrayBuffer()
+    return {
+      bytes: new Uint8Array(buffer),
+      width: targetW,
+      height: targetH,
+    }
+  } catch {
+    return null
+  }
+}
+
+class PdfPageBuilder {
+  private ops: string[] = []
+
+  rect(
+    x: number,
+    topPt: number,
+    width: number,
+    height: number,
+    options: { fill?: string; stroke?: string; lineWidth?: number } = {}
+  ) {
+    const y = pdfY(topPt + height)
+    this.ops.push('q')
+    if (options.lineWidth) {
+      this.ops.push(`${options.lineWidth.toFixed(2)} w`)
+    }
+    if (options.fill) {
+      this.ops.push(`${options.fill} rg`)
+    }
+    if (options.stroke) {
+      this.ops.push(`${options.stroke} RG`)
+    }
+    this.ops.push(`${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)} re`)
+    if (options.fill && options.stroke) {
+      this.ops.push('B')
+    } else if (options.fill) {
+      this.ops.push('f')
+    } else if (options.stroke) {
+      this.ops.push('S')
+    }
+    this.ops.push('Q')
+  }
+
+  line(x1: number, top1: number, x2: number, top2: number, color: string, lineWidth = 0.75) {
+    this.ops.push('q')
+    this.ops.push(`${lineWidth.toFixed(2)} w`)
+    this.ops.push(`${color} RG`)
+    this.ops.push(`${x1.toFixed(2)} ${pdfY(top1).toFixed(2)} m ${x2.toFixed(2)} ${pdfY(top2).toFixed(2)} l S`)
+    this.ops.push('Q')
+  }
+
+  text(
+    str: string,
+    x: number,
+    topBaselinePt: number,
+    options: {
+      font?: 'F1' | 'F2'
+      size?: number
+      color?: string
+      align?: 'left' | 'right'
+    } = {}
+  ) {
+    const font = options.font || 'F1'
+    const size = options.size || 10
+    const color = options.color || '0.145 0.125 0.125'
+    const clean = sanitizePdfText(str)
+    let drawX = x
+    if (options.align === 'right') {
+      drawX = x - approximateTextWidth(clean, size, font === 'F2')
+    }
+
+    this.ops.push('BT')
+    this.ops.push(`/${font} ${size.toFixed(2)} Tf`)
+    this.ops.push(`${color} rg`)
+    this.ops.push(`1 0 0 1 ${drawX.toFixed(2)} ${pdfY(topBaselinePt).toFixed(2)} Tm`)
+    this.ops.push(`(${escapePdfLiteral(clean)}) Tj`)
+    this.ops.push('ET')
+  }
+
+  image(name: string, x: number, topPt: number, width: number, height: number) {
+    const y = pdfY(topPt + height)
+    this.ops.push('q')
+    this.ops.push(`${width.toFixed(2)} 0 0 ${height.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm`)
+    this.ops.push(`/${name} Do`)
+    this.ops.push('Q')
+  }
+
+  toContentStream(): string {
+    return this.ops.join('\n')
+  }
+}
+
+/**
+ * Compiles one or more PDF pages + optional embedded JPEG into a valid PDF 1.4 binary.
+ */
+function buildPdfBinary(pages: PdfPageBuilder[], logoJpeg: EmbeddedJpeg | null): Uint8Array {
+  const encoder = new TextEncoder()
+  const chunks: Uint8Array[] = []
+  const offsets: number[] = [0]
+  let totalBytes = 0
+
+  const pushBytes = (bytes: Uint8Array) => {
+    chunks.push(bytes)
+    totalBytes += bytes.length
+  }
+
+  const pushText = (text: string) => {
+    pushBytes(encoder.encode(text))
+  }
+
+  pushText('%PDF-1.4\n')
+  pushBytes(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]))
+
+  // Object 1: Catalog, Object 2: Pages, Object 3: Helvetica, Object 4: Helvetica-Bold
+  const totalPageCount = pages.length
+  const firstPageObjId = logoJpeg ? 6 : 5
+  const pageObjIds = pages.map((_, idx) => firstPageObjId + idx * 2)
+
+  // Obj 1: Catalog
+  offsets.push(totalBytes)
+  pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n')
+
+  // Obj 2: Pages
+  offsets.push(totalBytes)
+  pushText(
+    `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${totalPageCount} >>\nendobj\n`
+  )
+
+  // Obj 3: Helvetica
+  offsets.push(totalBytes)
+  pushText('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n')
+
+  // Obj 4: Helvetica-Bold
+  offsets.push(totalBytes)
+  pushText('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n')
+
+  // Obj 5 (optional): Logo XObject
+  if (logoJpeg) {
+    offsets.push(totalBytes)
+    pushText(
+      `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${logoJpeg.width} /Height ${logoJpeg.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logoJpeg.bytes.length} >>\nstream\n`
+    )
+    pushBytes(logoJpeg.bytes)
+    pushText('\nendstream\nendobj\n')
+  }
+
+  // Page & Content objects
+  const xObjectEntry = logoJpeg ? ' /XObject << /ImLogo 5 0 R >>' : ''
+  pages.forEach((builder, idx) => {
+    const pageObjId = firstPageObjId + idx * 2
+    const contentObjId = pageObjId + 1
+    const contentBytes = encoder.encode(builder.toContentStream())
+
+    offsets.push(totalBytes)
+    pushText(
+      `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_WIDTH.toFixed(2)} ${PAGE_HEIGHT.toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xObjectEntry} >> /Contents ${contentObjId} 0 R >>\nendobj\n`
+    )
+
+    offsets.push(totalBytes)
+    pushText(`${contentObjId} 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`)
+    pushBytes(contentBytes)
+    pushText('\nendstream\nendobj\n')
+  })
+
+  // Xref table
+  const xrefOffset = totalBytes
+  const objectCount = offsets.length
+  pushText(`xref\n0 ${objectCount}\n`)
+  pushText('0000000000 65535 f \n')
+  for (let i = 1; i < objectCount; i += 1) {
+    pushText(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`)
+  }
+
+  pushText(
+    `trailer\n<< /Size ${objectCount} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
+  )
+
+  const output = new Uint8Array(totalBytes)
+  let cursor = 0
+  for (const chunk of chunks) {
+    output.set(chunk, cursor)
+    cursor += chunk.length
+  }
+  return output
+}
+
+function buildAddressLines(order: OrderWithOptionalInvoiceFields): string[] {
+  const snapshot = order.delivery_address || order.delivery_address_snapshot
+  const lines: string[] = []
+
+  if (snapshot?.addressLine) {
+    lines.push(...wrapText(snapshot.addressLine, 40))
+  } else if (snapshot && (snapshot.house_details || snapshot.street_area || snapshot.city)) {
+    const line1 = [snapshot.house_details, snapshot.street_area].filter(Boolean).join(', ')
+    const line2 = [
+      snapshot.landmark ? `Near ${snapshot.landmark}` : '',
+      snapshot.city,
+      snapshot.state,
+      snapshot.pincode,
+    ]
+      .filter(Boolean)
+      .join(', ')
+    if (line1) lines.push(...wrapText(line1, 40))
+    if (line2) lines.push(...wrapText(line2, 40))
+  } else if (order.address) {
+    const cityStatePin = [order.city, order.state, order.pincode].filter(Boolean).join(', ')
+    lines.push(...wrapText(order.address, 40))
+    if (cityStatePin && !order.address.includes(cityStatePin)) {
+      lines.push(...wrapText(cityStatePin, 40))
+    }
+  }
+
+  const phone = snapshot?.phone || order.phone
+  const email = snapshot?.email || order.email
+  if (phone) lines.push(`Phone: ${sanitizePdfText(phone)}`)
+  if (email) lines.push(...wrapText(`Email: ${email}`, 40))
+  return lines
+}
+
+function drawFooter(page: PdfPageBuilder, pageNumber: number, totalPages: number) {
+  const BURGUNDY = '0.494 0.208 0.251'
+  const MUTED = '0.431 0.384 0.349'
+  const BORDER = '0.910 0.816 0.780'
+
+  page.line(MARGIN_X, 782, PAGE_WIDTH - MARGIN_X, 782, BORDER, 0.75)
+  page.text('Thank you for shopping with The Gifted Pencil.', MARGIN_X, 798, {
+    font: 'F2',
+    size: 9,
+    color: BURGUNDY,
+  })
+  page.text(
+    'Generated from your recorded order details.',
+    MARGIN_X,
+    812,
+    {
+      font: 'F1',
+      size: 8,
+      color: MUTED,
+    }
+  )
+  page.text(`Page ${pageNumber} of ${totalPages}`, PAGE_WIDTH - MARGIN_X, 812, {
+    font: 'F1',
+    size: 8,
+    color: MUTED,
+    align: 'right',
+  })
+}
+
+function drawTableHeader(page: PdfPageBuilder, topPt: number) {
+  const BURGUNDY = '0.494 0.208 0.251'
+  const WHITE = '1.000 1.000 1.000'
+
+  page.rect(MARGIN_X, topPt, CONTENT_WIDTH, 24, { fill: BURGUNDY })
+  page.text('#', MARGIN_X + 10, topPt + 15.5, { font: 'F2', size: 8.5, color: WHITE })
+  page.text('PRODUCT', MARGIN_X + 34, topPt + 15.5, { font: 'F2', size: 8.5, color: WHITE })
+  page.text('QTY', MARGIN_X + 332, topPt + 15.5, {
+    font: 'F2',
+    size: 8.5,
+    color: WHITE,
+    align: 'right',
+  })
+  page.text('UNIT PRICE', MARGIN_X + 418, topPt + 15.5, {
+    font: 'F2',
+    size: 8.5,
+    color: WHITE,
+    align: 'right',
+  })
+  page.text('AMOUNT', PAGE_WIDTH - MARGIN_X - 10, topPt + 15.5, {
+    font: 'F2',
+    size: 8.5,
+    color: WHITE,
+    align: 'right',
+  })
+}
+
+export function getInvoiceFilename(order: BackendOrder): string {
+  const rawRef = String(order.order_reference || order.id || 'ORDER').trim()
+  const safeRef = rawRef.replace(/[^a-zA-Z0-9_-]/g, '') || String(order.id)
+  if (safeRef.toUpperCase().startsWith('TGP-')) {
+    return `Invoice-${safeRef}.pdf`
+  }
+  return `Invoice-TGP-${safeRef}.pdf`
+}
+
+/**
+ * Generates a branded PDF invoice from actual backend order data and downloads it.
+ */
+export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<string> {
+  const fullOrder = order as OrderWithOptionalInvoiceFields
+  const logoJpeg = await loadBrandLogoJpeg()
+
+  const BURGUNDY = '0.494 0.208 0.251'
+  const CREAM_BG = '1.000 0.969 0.945'
+  const ROW_ALT_BG = '1.000 0.984 0.973'
+  const BORDER = '0.910 0.816 0.780'
+  const CHARCOAL = '0.145 0.125 0.125'
+  const MUTED = '0.431 0.384 0.349'
+
+  const pages: PdfPageBuilder[] = []
+  let page = new PdfPageBuilder()
+  pages.push(page)
+
+  // Header band
+  page.rect(0, 0, PAGE_WIDTH, 108, { fill: CREAM_BG })
+  page.rect(0, 0, PAGE_WIDTH, 3.5, { fill: BURGUNDY })
+  page.line(0, 108, PAGE_WIDTH, 108, BORDER, 1)
+
+  if (logoJpeg) {
+    const logoWidth = 104
+    const logoHeight = Number(((logoJpeg.height / logoJpeg.width) * logoWidth).toFixed(2))
+    page.image('ImLogo', MARGIN_X, 18, logoWidth, logoHeight)
+    page.text('Journals, Planners & Creative Stationery', MARGIN_X, 86, {
+      font: 'F1',
+      size: 8.5,
+      color: MUTED,
+    })
+  } else {
+    page.text('The Gifted Pencil', MARGIN_X, 48, {
+      font: 'F2',
+      size: 18,
+      color: BURGUNDY,
+    })
+    page.text('Journals, Planners & Creative Stationery', MARGIN_X, 68, {
+      font: 'F1',
+      size: 8.5,
+      color: MUTED,
+    })
+  }
+
+  page.text('INVOICE', PAGE_WIDTH - MARGIN_X, 46, {
+    font: 'F2',
+    size: 19,
+    color: BURGUNDY,
+    align: 'right',
+  })
+  page.text('The Gifted Pencil', PAGE_WIDTH - MARGIN_X, 66, {
+    font: 'F2',
+    size: 9.5,
+    color: CHARCOAL,
+    align: 'right',
+  })
+  page.text('Write - Dream - Grow', PAGE_WIDTH - MARGIN_X, 81, {
+    font: 'F1',
+    size: 8.5,
+    color: MUTED,
+    align: 'right',
+  })
+
+  // Customer & Order metadata cards
+  const customerName =
+    fullOrder.delivery_address?.customer_name ||
+    fullOrder.delivery_address_snapshot?.customer_name ||
+    fullOrder.customer_name ||
+    'Customer'
+  const addressLines = buildAddressLines(fullOrder)
+
+  const orderReference = fullOrder.order_reference || String(fullOrder.id)
+  const invoiceNumberValue = fullOrder.invoice_number
+    ? String(fullOrder.invoice_number)
+    : 'Not issued'
+  const orderIdDisplay =
+    fullOrder.order_reference && String(fullOrder.id) && fullOrder.order_reference !== String(fullOrder.id)
+      ? `${fullOrder.order_reference} (#${fullOrder.id})`
+      : orderReference
+
+  const metaRows: Array<[string, string]> = [
+    ['Invoice No.:', invoiceNumberValue],
+    ['Order ID:', orderIdDisplay],
+    ['Order Date:', formatInvoiceDate(fullOrder.created_at)],
+  ]
+  if (fullOrder.order_status) {
+    metaRows.push(['Order Status:', fullOrder.order_status])
+  }
+  if (fullOrder.payment_method) {
+    metaRows.push(['Payment Method:', fullOrder.payment_method])
+  }
+  if (fullOrder.payment_status) {
+    metaRows.push(['Payment Status:', fullOrder.payment_status])
+  }
+
+  const cardTop = 126
+  const leftCardH = 44 + Math.max(1, addressLines.length) * 13.5 + 10
+  const rightCardH = 34 + metaRows.length * 16 + 10
+  const cardH = Math.max(leftCardH, rightCardH)
+
+  page.rect(MARGIN_X, cardTop, 250, cardH, {
+    fill: '1.000 1.000 1.000',
+    stroke: BORDER,
+    lineWidth: 0.75,
+  })
+  page.text('BILLED & SHIPPED TO', MARGIN_X + 12, cardTop + 19, {
+    font: 'F2',
+    size: 8,
+    color: BURGUNDY,
+  })
+  page.text(customerName, MARGIN_X + 12, cardTop + 36, {
+    font: 'F2',
+    size: 10.5,
+    color: CHARCOAL,
+  })
+  addressLines.forEach((line, idx) => {
+    page.text(line, MARGIN_X + 12, cardTop + 52 + idx * 13.5, {
+      font: 'F1',
+      size: 8.8,
+      color: MUTED,
+    })
+  })
+
+  const rightCardX = MARGIN_X + 262
+  const rightCardW = CONTENT_WIDTH - 262
+  page.rect(rightCardX, cardTop, rightCardW, cardH, {
+    fill: CREAM_BG,
+    stroke: BORDER,
+    lineWidth: 0.75,
+  })
+  page.text('ORDER DETAILS', rightCardX + 12, cardTop + 19, {
+    font: 'F2',
+    size: 8,
+    color: BURGUNDY,
+  })
+  metaRows.forEach(([label, val], idx) => {
+    const rowY = cardTop + 38 + idx * 16
+    page.text(label, rightCardX + 12, rowY, {
+      font: 'F1',
+      size: 8.8,
+      color: MUTED,
+    })
+    page.text(val, rightCardX + rightCardW - 12, rowY, {
+      font: 'F2',
+      size: 8.8,
+      color: CHARCOAL,
+      align: 'right',
+    })
+  })
+
+  // Line items table
+  let cursorTop = cardTop + cardH + 20
+  drawTableHeader(page, cursorTop)
+  cursorTop += 24
+
+  const lineItems =
+    Array.isArray(fullOrder.items) && fullOrder.items.length > 0
+      ? fullOrder.items.map((item) => ({
+          name: item.product_name || 'Product',
+          quantity: Number(item.quantity) || 1,
+          unitPrice: Number(item.price) || 0,
+          lineTotal:
+            item.total_price != null
+              ? Number(item.total_price)
+              : (Number(item.price) || 0) * (Number(item.quantity) || 1),
+        }))
+      : [
+          {
+            name: 'Order Items',
+            quantity: Number(fullOrder.total_quantity) || 1,
+            unitPrice: Number(fullOrder.subtotal ?? fullOrder.total_price) || 0,
+            lineTotal: Number(fullOrder.subtotal ?? fullOrder.total_price) || 0,
+          },
+        ]
+
+  lineItems.forEach((item, index) => {
+    const nameLines = wrapText(item.name, 46)
+    const linesToDraw = nameLines.length > 0 ? nameLines : ['Product']
+    const rowHeight = Math.max(26, 14 + linesToDraw.length * 12)
+
+    if (cursorTop + rowHeight > 745) {
+      page = new PdfPageBuilder()
+      pages.push(page)
+      cursorTop = 44
+      drawTableHeader(page, cursorTop)
+      cursorTop += 24
+    }
+
+    if (index % 2 === 1) {
+      page.rect(MARGIN_X, cursorTop, CONTENT_WIDTH, rowHeight, { fill: ROW_ALT_BG })
+    }
+    page.line(MARGIN_X, cursorTop + rowHeight, PAGE_WIDTH - MARGIN_X, cursorTop + rowHeight, BORDER, 0.5)
+
+    const baseTextTop = cursorTop + 16
+    page.text(String(index + 1), MARGIN_X + 10, baseTextTop, {
+      font: 'F1',
+      size: 9,
+      color: MUTED,
+    })
+
+    linesToDraw.forEach((lineText, lineIdx) => {
+      page.text(lineText, MARGIN_X + 34, baseTextTop + lineIdx * 12, {
+        font: lineIdx === 0 ? 'F2' : 'F1',
+        size: 9,
+        color: CHARCOAL,
+      })
+    })
+
+    page.text(String(item.quantity), MARGIN_X + 332, baseTextTop, {
+      font: 'F1',
+      size: 9,
+      color: CHARCOAL,
+      align: 'right',
+    })
+    page.text(formatInr(item.unitPrice), MARGIN_X + 418, baseTextTop, {
+      font: 'F1',
+      size: 9,
+      color: CHARCOAL,
+      align: 'right',
+    })
+    page.text(formatInr(item.lineTotal), PAGE_WIDTH - MARGIN_X - 10, baseTextTop, {
+      font: 'F2',
+      size: 9,
+      color: CHARCOAL,
+      align: 'right',
+    })
+
+    cursorTop += rowHeight
+  })
+
+  // Totals block
+  const subtotalValue =
+    fullOrder.subtotal != null
+      ? Number(fullOrder.subtotal)
+      : lineItems.reduce((sum, it) => sum + it.lineTotal, 0)
+
+  const summaryRows: Array<{ label: string; value: string }> = [
+    { label: 'Subtotal', value: formatInr(subtotalValue) },
+  ]
+
+  if (fullOrder.shipping_fee != null) {
+    const shippingNum = Number(fullOrder.shipping_fee)
+    summaryRows.push({
+      label: 'Shipping Charges',
+      value: shippingNum === 0 ? 'Free (Rs. 0.00)' : formatInr(shippingNum),
+    })
+  }
+
+  if (fullOrder.discount_amount != null && Number(fullOrder.discount_amount) > 0) {
+    summaryRows.push({
+      label: 'Discount',
+      value: `-${formatInr(fullOrder.discount_amount)}`,
+    })
+  }
+
+  const rawTax = fullOrder.tax_amount ?? fullOrder.tax ?? fullOrder.gst_amount
+  if (rawTax !== undefined && rawTax !== null && rawTax !== '' && !Number.isNaN(Number(rawTax))) {
+    summaryRows.push({
+      label: 'Tax',
+      value: formatInr(Number(rawTax)),
+    })
+  }
+
+  const summaryBoxHeight = 16 + summaryRows.length * 17 + 34
+  if (cursorTop + 18 + summaryBoxHeight > 765) {
+    page = new PdfPageBuilder()
+    pages.push(page)
+    cursorTop = 44
+  }
+
+  const summaryTop = cursorTop + 18
+  const summaryX = PAGE_WIDTH - MARGIN_X - 236
+  const summaryW = 236
+
+  page.rect(summaryX, summaryTop, summaryW, summaryBoxHeight, {
+    fill: '1.000 1.000 1.000',
+    stroke: BORDER,
+    lineWidth: 0.75,
+  })
+
+  summaryRows.forEach((row, idx) => {
+    const rowY = summaryTop + 20 + idx * 17
+    page.text(row.label, summaryX + 12, rowY, {
+      font: 'F1',
+      size: 9,
+      color: MUTED,
+    })
+    page.text(row.value, summaryX + summaryW - 12, rowY, {
+      font: 'F1',
+      size: 9,
+      color: CHARCOAL,
+      align: 'right',
+    })
+  })
+
+  const totalBarTop = summaryTop + 16 + summaryRows.length * 17 + 4
+  page.rect(summaryX, totalBarTop, summaryW, 30, { fill: CREAM_BG })
+  page.line(summaryX, totalBarTop, summaryX + summaryW, totalBarTop, BORDER, 0.75)
+  page.text('Order Total', summaryX + 12, totalBarTop + 19, {
+    font: 'F2',
+    size: 10.5,
+    color: BURGUNDY,
+  })
+  page.text(formatInr(fullOrder.total_price), summaryX + summaryW - 12, totalBarTop + 19, {
+    font: 'F2',
+    size: 11,
+    color: BURGUNDY,
+    align: 'right',
+  })
+
+  // Apply footers across all pages
+  pages.forEach((p, idx) => {
+    drawFooter(p, idx + 1, pages.length)
+  })
+
+  const pdfBytes = buildPdfBinary(pages, logoJpeg)
+  const pdfBuffer = pdfBytes.buffer.slice(
+    pdfBytes.byteOffset,
+    pdfBytes.byteOffset + pdfBytes.byteLength
+  ) as ArrayBuffer
+  const blob = new Blob([pdfBuffer], { type: 'application/pdf' })
+  const filename = getInvoiceFilename(order)
+
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  setTimeout(() => URL.revokeObjectURL(url), 1500)
+
+  return filename
+}

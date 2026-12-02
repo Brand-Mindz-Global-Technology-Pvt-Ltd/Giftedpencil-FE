@@ -20,7 +20,16 @@ export const resetPasswordRequest = (token, password) => {
 export const getAdminProfile = (adminId) =>
   api.get(`/admin/${adminId}/profile`);
 
-export const logoutUser = () => {
-  localStorage.removeItem("admin");
-  localStorage.removeItem("token");
+export const logoutUser = async () => {
+  try {
+    const token = localStorage.getItem("token");
+    if (token) {
+      await api.post("/auth/logout");
+    }
+  } catch {
+    // Always clear client session even if server logout request fails
+  } finally {
+    localStorage.removeItem("admin");
+    localStorage.removeItem("token");
+  }
 };

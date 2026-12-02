@@ -1,11 +1,16 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { Heart, Minus, Plus, ChevronRight, Loader2, AlertCircle } from 'lucide-react'
+import { Heart, Minus, Plus, ChevronRight, Loader2, AlertCircle, Star, ShieldCheck } from 'lucide-react'
 import Layout from '../common/Layout/Layout'
 import { useCart } from '../../context/CartContext'
 import { useWishlist } from '../../context/WishlistContext'
 import { useAuth } from '../../context/AuthContext'
-import { productsApi, type ProductData } from '../../services/api'
+import {
+  productsApi,
+  reviewsApi,
+  type ProductData,
+  type PublicProductReview,
+} from '../../services/api'
 import { resolveProductImages } from '../../utils/productImages'
 
 const detailTabs = ['Description', 'Features', 'Additional information'] as const
@@ -39,6 +44,10 @@ const ProductDetailsContent = ({
   const [quantity, setQuantity] = useState(1)
   const [activeTab, setActiveTab] = useState<DetailTab>('Description')
   const [actionMessage, setActionMessage] = useState('')
+  const [reviews, setReviews] = useState<PublicProductReview[]>([])
+  const [averageRating, setAverageRating] = useState<number>(0)
+  const [approvedReviewCount, setApprovedReviewCount] = useState<number>(0)
+  const [isLoadingReviews, setIsLoadingReviews] = useState<boolean>(false)
 
   const targetIdentifier = slug || 'the-gifted-pencil'
 
@@ -54,6 +63,9 @@ const ProductDetailsContent = ({
     const loadData = async () => {
       setIsLoading(true)
       setFetchError(null)
+      setReviews([])
+      setAverageRating(0)
+      setApprovedReviewCount(0)
       try {
         const data = await productsApi.getProductByIdOrSlug(targetIdentifier)
         if (ignore) return
@@ -61,6 +73,26 @@ const ProductDetailsContent = ({
         const resolvedGallery = resolveProductImages(data.images, data.image)
         setGalleryImages(resolvedGallery)
         setSelectedImage(0)
+
+        setIsLoadingReviews(true)
+        try {
+          const revData = await reviewsApi.getProductReviews(data.slug || data.id)
+          if (!ignore) {
+            setReviews(revData.reviews)
+            setAverageRating(revData.summary.averageRating)
+            setApprovedReviewCount(revData.summary.approvedCount)
+          }
+        } catch {
+          if (!ignore) {
+            setReviews([])
+            setAverageRating(0)
+            setApprovedReviewCount(0)
+          }
+        } finally {
+          if (!ignore) {
+            setIsLoadingReviews(false)
+          }
+        }
       } catch (err: unknown) {
         if (ignore) return
         const msg =
@@ -284,6 +316,25 @@ const ProductDetailsContent = ({
               {product.name}
             </h1>
 
+            {approvedReviewCount > 0 && (
+              <a href="#customer-reviews" className="product-details-rating-pill">
+                <span className="product-details-stars" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      size={14}
+                      fill={star <= Math.round(averageRating) ? '#D97706' : 'none'}
+                      stroke={star <= Math.round(averageRating) ? '#D97706' : '#C4B5AB'}
+                    />
+                  ))}
+                </span>
+                <span className="product-details-rating-value">{averageRating.toFixed(1)}</span>
+                <span className="product-details-rating-count">
+                  ({approvedReviewCount} verified {approvedReviewCount === 1 ? 'review' : 'reviews'})
+                </span>
+              </a>
+            )}
+
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', margin: '16px 0 12px' }}>
               <p className="product-details-price" style={{ margin: 0 }}>₹{product.price.toLocaleString()}</p>
               {product.original_price != null && product.original_price > product.price && (
@@ -460,6 +511,96 @@ const ProductDetailsContent = ({
               </>
             );
           })()}
+        </section>
+
+        <section
+          id="customer-reviews"
+          className="product-details-reviews"
+          aria-labelledby="product-reviews-heading"
+        >
+          <div className="product-details-section-heading">
+            <span className="product-details-section-kicker">Verified Feedback</span>
+            <h2 id="product-reviews-heading">Customer Reviews</h2>
+            {approvedReviewCount > 0 ? (
+              <div className="product-details-reviews-summary">
+                <div className="product-details-reviews-score-row">
+                  <span className="product-details-reviews-score">{averageRating.toFixed(1)}</span>
+                  <div>
+                    <div className="product-details-stars" aria-label={`${averageRating} out of 5 stars`}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          size={16}
+                          fill={star <= Math.round(averageRating) ? '#D97706' : 'none'}
+                          stroke={star <= Math.round(averageRating) ? '#D97706' : '#C4B5AB'}
+                        />
+                      ))}
+                    </div>
+                    <p className="product-details-reviews-count-text">
+                      Based on {approvedReviewCount} approved{' '}
+                      {approvedReviewCount === 1 ? 'review' : 'reviews'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="product-details-reviews-count-text">
+                Reviews appear here after verified buyers share approved feedback.
+              </p>
+            )}
+          </div>
+
+          <div className="product-details-reviews-list">
+            {isLoadingReviews ? (
+              <div className="product-details-reviews-empty">
+                <Loader2 size={20} className="animate-spin" style={{ color: '#7E3540' }} />
+                <span>Loading verified reviews...</span>
+              </div>
+            ) : reviews.length === 0 ? (
+              <div className="product-details-reviews-empty">
+                <p>No verified customer reviews yet for this product.</p>
+              </div>
+            ) : (
+              reviews.map((rev) => (
+                <article key={rev.id} className="product-details-review-card">
+                  <div className="product-details-review-header">
+                    <div>
+                      <div className="product-details-review-author-row">
+                        <strong className="product-details-review-author">{rev.customerName}</strong>
+                        {rev.isVerifiedPurchase && (
+                          <span className="product-details-verified-tag">
+                            <ShieldCheck size={13} aria-hidden="true" />
+                            <span>Verified Purchase</span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="product-details-review-date">
+                        {new Date(rev.reviewedAt || rev.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                    <div
+                      className="product-details-stars"
+                      aria-label={`Rated ${rev.rating} out of 5 stars`}
+                    >
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          size={14}
+                          fill={star <= rev.rating ? '#D97706' : 'none'}
+                          stroke={star <= rev.rating ? '#D97706' : '#C4B5AB'}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="product-details-review-body">{rev.reviewText}</p>
+                </article>
+              ))
+            )}
+          </div>
         </section>
       </div>
     </Layout>

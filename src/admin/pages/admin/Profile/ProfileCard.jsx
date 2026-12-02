@@ -21,6 +21,11 @@ import {
   FaGithub as Github,
 } from "react-icons/fa";
 import { useProfile } from "../../../context/ProfileContext";
+import ProfileAvatar from "./ProfileAvatar";
+import {
+  getProfileImageSource,
+  getProfileInitials,
+} from "./profileImageUtils";
 
 const SOCIAL_CONFIG = {
   facebook: { icon: Facebook, label: "Facebook" },
@@ -33,25 +38,33 @@ const SOCIAL_CONFIG = {
 
 function ProfileCard({ title }) {
   const { profile, email, changePassword, loading } = useProfile();
-  const adminRaw = localStorage.getItem("admin");
-  const adminId = adminRaw ? JSON.parse(adminRaw).id : null;
+  const adminId = (() => {
+    try {
+      const adminRaw = localStorage.getItem("admin");
+      return adminRaw ? JSON.parse(adminRaw).id : null;
+    } catch {
+      return null;
+    }
+  })();
 
   const [copied, setCopied] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleCopy = async () => {
     if (!adminId) return;
-    await navigator.clipboard.writeText(adminId);
+    await navigator.clipboard.writeText(String(adminId));
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
 
   const handleChangePassword = async () => {
-    if (!password || !confirmPassword) {
+    if (!currentPassword || !password || !confirmPassword) {
       alert("All fields are required");
       return;
     }
@@ -62,8 +75,13 @@ function ProfileCard({ title }) {
     }
 
     try {
-      await changePassword({ newPassword: password, confirmPassword });
+      await changePassword({
+        currentPassword,
+        newPassword: password,
+        confirmPassword,
+      });
       alert("Password updated successfully");
+      setCurrentPassword("");
       setPassword("");
       setConfirmPassword("");
       setShowPasswordForm(false);
@@ -72,75 +90,100 @@ function ProfileCard({ title }) {
     }
   };
 
-  /* ===============================
-     🔧 CHANGED: profileImage.url
-     =============================== */
-  const {
-    firstName,
-    lastName,
-    profileImage,
-    socialLinks = {},
-  } = profile || {};
-
-  const profileImageUrl = profileImage?.url || "https://prourls.link/9hrWiS"; // 🔧 CHANGED
+  const resolvedFirstName =
+    profile?.firstName ||
+    profile?.profile?.firstName ||
+    (profile?.full_name ? profile.full_name.trim().split(/\s+/)[0] : "") ||
+    profile?.username ||
+    "";
+  const resolvedLastName =
+    profile?.lastName ||
+    profile?.profile?.lastName ||
+    (profile?.full_name ? profile.full_name.trim().split(/\s+/).slice(1).join(" ") : "") ||
+    "";
+  const displayName =
+    [resolvedFirstName, resolvedLastName].filter(Boolean).join(" ") ||
+    profile?.full_name ||
+    profile?.username ||
+    "Admin User";
+  const displayEmail = email || profile?.email || "—";
+  const socialLinks = profile?.socialLinks || profile?.profile?.socialLinks || {};
+  const activeSocialEntries = Object.entries(socialLinks).filter(
+    ([key, url]) => Boolean(url && SOCIAL_CONFIG[key])
+  );
+  const profileImageUrl = getProfileImageSource(profile);
+  const initials = getProfileInitials({
+    firstName: resolvedFirstName,
+    lastName: resolvedLastName,
+    fullName: profile?.full_name || profile?.username,
+    email: email || profile?.email,
+  });
+  const formattedAdminId = adminId
+    ? String(adminId).length > 15
+      ? `${String(adminId).slice(0, 15)}...`
+      : String(adminId)
+    : "—";
 
   return (
-    <aside className="rounded-xl bg-white p-4 sm:p-6">
-      <h2 className="mb-4 font-semibold text-gray-800">{title}</h2>
+    <aside className="rounded-xl bg-white p-5 sm:p-6 shadow-sm">
+      <h2 className="mb-5 font-semibold text-gray-800">{title}</h2>
 
-      <div className="flex flex-col items-start gap-2">
-        <img
-          src={profileImageUrl} // 🔧 CHANGED
-          alt="Profile"
-          className="h-24 w-24 rounded-full ring-4 ring-green-300 ring-offset-2 object-cover"
+      <div className="flex flex-col items-center text-center pb-5 border-b border-gray-100">
+        <ProfileAvatar
+          src={profileImageUrl}
+          alt={displayName}
+          initials={initials}
+          size="lg"
+          className="ring-2 ring-[#FAECE0] ring-offset-2"
         />
 
-        <div className="flex items-center gap-2 font-bold text-gray-800 pt-5">
-          <User size={16} />
-          {firstName || "FirstName"} {lastName || "LastName"}
+        <div className="mt-4 flex items-center justify-center gap-2 font-bold text-gray-800 text-base">
+          <User size={16} className="shrink-0 text-gray-500" />
+          <span className="break-words">{displayName}</span>
         </div>
 
-        <div className="flex items-center gap-2 text-gray-800">
-          <Mail size={16} />
-          {email || "Email"}
+        <div className="mt-1.5 flex items-center justify-center gap-2 text-sm text-gray-600">
+          <Mail size={15} className="shrink-0 text-gray-400" />
+          <span className="break-all">{displayEmail}</span>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-green-700">
-          <Clock size={14} /> Just now
+        <div className="mt-1.5 flex items-center justify-center gap-1.5 text-xs text-green-700 font-medium">
+          <Clock size={13} className="shrink-0" />
+          <span>Just now</span>
         </div>
+      </div>
 
-        <div className="mt-3 flex w-full justify-between items-center rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
-          <span className="truncate pr-2">
-            User ID: {adminId ? `${adminId.slice(0, 15)}...` : "—"}
-          </span>
-          <div className="h-4 w-px bg-gray-300"></div>
-          <button
-            onClick={handleCopy}
-            className="ml-2 text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
-          >
-            {copied ? "Copied" : "Copy"}
-          </button>
-        </div>
+      <div className="mt-4 flex w-full justify-between items-center rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
+        <span className="truncate pr-2 text-gray-600">
+          User ID: {formattedAdminId}
+        </span>
+        <div className="h-4 w-px bg-gray-300 shrink-0"></div>
+        <button
+          onClick={handleCopy}
+          className="ml-2 text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
 
-        <div className="mt-4 grid grid-cols-6 gap-3">
-          {Object.entries(socialLinks).map(([key, url]) => {
-            if (!url || !SOCIAL_CONFIG[key]) return null;
+      {activeSocialEntries.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          {activeSocialEntries.map(([key, url]) => {
             const Icon = SOCIAL_CONFIG[key].icon;
-
             return (
               <SocialIcon
                 key={key}
                 label={SOCIAL_CONFIG[key].label}
                 link={url}
               >
-                <Icon size={18} />
+                <Icon size={16} />
               </SocialIcon>
             );
           })}
         </div>
-      </div>
+      )}
 
-      <div className="mt-6">
+      <div className="mt-5 pt-4 border-t border-gray-100">
         <div className="flex items-center justify-between text-sm font-medium">
           <span className="flex items-center gap-2">
             <Lock size={16} /> Change Password
@@ -156,6 +199,14 @@ function ProfileCard({ title }) {
 
         {showPasswordForm && (
           <div className="mt-4 space-y-3">
+            <PasswordInput
+              value={currentPassword}
+              onChange={setCurrentPassword}
+              show={showCurrentPassword}
+              toggle={() => setShowCurrentPassword((p) => !p)}
+              placeholder="Current password"
+            />
+
             <PasswordInput
               value={password}
               onChange={setPassword}

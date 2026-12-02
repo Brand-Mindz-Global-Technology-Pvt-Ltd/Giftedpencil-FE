@@ -1,21 +1,30 @@
-import React, { useState, useEffect } from 'react'
-import { Truck, CheckCircle, Clock, XCircle, ArrowRight, Loader2, AlertCircle, ShoppingBag } from 'lucide-react'
+import React, { useState, useEffect, useCallback } from 'react'
+import {
+  Truck,
+  CheckCircle,
+  Clock,
+  XCircle,
+  ArrowRight,
+  Loader2,
+  AlertCircle,
+  ShoppingBag,
+  Star,
+  ChevronDown,
+  ChevronUp,
+  MessageSquarePlus,
+  Ban,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { ordersApi, type BackendOrder } from '../../services/api'
+import {
+  ordersApi,
+  reviewsApi,
+  type BackendOrder,
+  type CustomerReviewSummaryItem,
+  type OrderReviewEligibilityResponse,
+} from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import { resolveProductImage } from '../../utils/productImages'
-
-interface DisplayOrderItem {
-  id: string
-  reference: string
-  date: string
-  title: string
-  edition: string
-  price: number
-  quantity: number
-  status: string
-  image: string
-}
+import { downloadOrderInvoicePdf } from '../../utils/invoicePdf'
 
 function formatDate(dateStr: string): string {
   try {
@@ -33,9 +42,48 @@ function formatDate(dateStr: string): string {
 
 const ProfileOrders: React.FC = () => {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
-  const [orders, setOrders] = useState<DisplayOrderItem[]>([])
+  const [orders, setOrders] = useState<BackendOrder[]>([])
+  const [detailedOrders, setDetailedOrders] = useState<Record<string, BackendOrder>>({})
+  const [eligibilityByOrderId, setEligibilityByOrderId] = useState<
+    Record<string, OrderReviewEligibilityResponse>
+  >({})
+  const [reviewsByProductId, setReviewsByProductId] = useState<
+    Record<number, CustomerReviewSummaryItem>
+  >({})
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null)
+  const [loadingOrderId, setLoadingOrderId] = useState<string | null>(null)
+
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
+  const [invoiceError, setInvoiceError] = useState<string | null>(null)
+  const [downloadingOrderId, setDownloadingOrderId] = useState<string | null>(null)
+
+  // Inline Write Review form state (scoped inside expanded order details)
+  const [activeComposer, setActiveComposer] = useState<{
+    orderId: number
+    productId: number
+    productName: string
+  } | null>(null)
+  const [rating, setRating] = useState<number>(5)
+  const [reviewText, setReviewText] = useState<string>('')
+  const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false)
+  const [reviewFeedback, setReviewFeedback] = useState<{
+    type: 'success' | 'error'
+    text: string
+  } | null>(null)
+
+  const loadMyReviewsMap = useCallback(async () => {
+    try {
+      const list = await reviewsApi.getMyReviews()
+      const map: Record<number, CustomerReviewSummaryItem> = {}
+      for (const rev of list) {
+        map[Number(rev.productId)] = rev
+      }
+      setReviewsByProductId(map)
+    } catch {
+      // Keep order history resilient if reviews table is not initialized yet
+    }
+  }, [])
 
   useEffect(() => {
     if (isAuthLoading) return
@@ -47,45 +95,18 @@ const ProfileOrders: React.FC = () => {
       setIsLoading(true)
       setError(null)
       try {
-        const serverOrders: BackendOrder[] = await ordersApi.getMyOrders()
+        const [serverOrders, myReviews] = await Promise.all([
+          ordersApi.getMyOrders(),
+          reviewsApi.getMyReviews().catch(() => [] as CustomerReviewSummaryItem[]),
+        ])
         if (ignore) return
 
-        const flattenedItems: DisplayOrderItem[] = []
-        for (const order of serverOrders) {
-          const date = formatDate(order.created_at)
-          const ref = order.order_reference || String(order.id)
-          const status = order.order_status || 'Pending'
-
-          if (Array.isArray(order.items) && order.items.length > 0) {
-            for (const item of order.items) {
-              flattenedItems.push({
-                id: `${order.id}-${item.product_id}`,
-                reference: ref,
-                date,
-                title: item.product_name,
-                edition: 'Linen Hardcover • Standard Edition',
-                price: Number(item.price),
-                quantity: Number(item.quantity),
-                status,
-                image: resolveProductImage(item.image),
-              })
-            }
-          } else {
-            flattenedItems.push({
-              id: String(order.id),
-              reference: ref,
-              date,
-              title: 'The Gifted Pencil Journal',
-              edition: 'Linen Hardcover • Standard Edition',
-              price: Number(order.total_price),
-              quantity: 1,
-              status,
-              image: resolveProductImage(null),
-            })
-          }
+        const map: Record<number, CustomerReviewSummaryItem> = {}
+        for (const rev of myReviews) {
+          map[Number(rev.productId)] = rev
         }
-
-        setOrders(flattenedItems)
+        setReviewsByProductId(map)
+        setOrders(serverOrders)
       } catch (err: unknown) {
         if (ignore) return
         const msg = err instanceof Error ? err.message : 'Unable to load orders'
@@ -104,12 +125,151 @@ const ProfileOrders: React.FC = () => {
     }
   }, [isAuthenticated, isAuthLoading])
 
+  const handleToggleOrderDetails = async (order: BackendOrder) => {
+    const orderKey = String(order.id)
+    if (expandedOrderId === orderKey) {
+      setExpandedOrderId(null)
+      setActiveComposer(null)
+      setReviewFeedback(null)
+      return
+    }
+
+    setExpandedOrderId(orderKey)
+    setActiveComposer(null)
+    setReviewFeedback(null)
+    setLoadingOrderId(orderKey)
+
+    try {
+      const [detailRes, eligibilityRes] = await Promise.all([
+        ordersApi.getOrderDetails(orderKey).catch(() => order),
+        reviewsApi.getOrderEligibility(orderKey).catch(() => null),
+      ])
+      setDetailedOrders((prev) => ({ ...prev, [orderKey]: detailRes }))
+      if (eligibilityRes) {
+        setEligibilityByOrderId((prev) => ({ ...prev, [orderKey]: eligibilityRes }))
+      }
+    } finally {
+      setLoadingOrderId(null)
+    }
+  }
+
+  const handleViewInvoice = async (order: BackendOrder) => {
+    const orderKey = String(order.id)
+    if (downloadingOrderId) return
+    setInvoiceError(null)
+    setDownloadingOrderId(orderKey)
+
+    try {
+      let targetOrder: BackendOrder = detailedOrders[orderKey] || order
+      try {
+        const detailedOrder = await ordersApi.getOrderDetails(orderKey)
+        if (detailedOrder && (detailedOrder.id != null || detailedOrder.order_reference)) {
+          targetOrder = detailedOrder
+        }
+      } catch {
+        // Fall back to existing order summary
+      }
+
+      await downloadOrderInvoicePdf(targetOrder)
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : 'Unable to generate invoice PDF for this order.'
+      setInvoiceError(msg)
+    } finally {
+      setDownloadingOrderId(null)
+    }
+  }
+
+  const openReviewComposer = (orderId: number, productId: number, productName: string) => {
+    setActiveComposer({ orderId, productId, productName })
+    setRating(5)
+    setReviewText('')
+    setReviewFeedback(null)
+  }
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!activeComposer || isSubmittingReview) return
+
+    const trimmed = reviewText.trim()
+    if (rating < 1 || rating > 5) {
+      setReviewFeedback({ type: 'error', text: 'Please select a star rating from 1 to 5.' })
+      return
+    }
+    if (!trimmed) {
+      setReviewFeedback({ type: 'error', text: 'Please enter your review feedback before submitting.' })
+      return
+    }
+
+    setIsSubmittingReview(true)
+    setReviewFeedback(null)
+
+    try {
+      const res = await reviewsApi.createReview({
+        orderId: activeComposer.orderId,
+        productId: activeComposer.productId,
+        rating,
+        reviewText: trimmed,
+      })
+
+      setReviewsByProductId((prev) => ({
+        ...prev,
+        [activeComposer.productId]: res.review,
+      }))
+      await loadMyReviewsMap()
+
+      const orderKey = String(activeComposer.orderId)
+      const freshEligibility = await reviewsApi.getOrderEligibility(orderKey).catch(() => null)
+      if (freshEligibility) {
+        setEligibilityByOrderId((prev) => ({ ...prev, [orderKey]: freshEligibility }))
+      }
+
+      setActiveComposer(null)
+      setReviewText('')
+      setReviewFeedback({
+        type: 'success',
+        text: res.message,
+      })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to submit review. Please try again.'
+      setReviewFeedback({ type: 'error', text: msg })
+    } finally {
+      setIsSubmittingReview(false)
+    }
+  }
+
   const renderStatusIcon = (status: string) => {
     const s = status.toLowerCase()
     if (s === 'delivered') return <CheckCircle size={14} />
-    if (s === 'dispatched' || s === 'in transit') return <Truck size={14} />
+    if (s === 'dispatched' || s === 'in transit' || s === 'shipped') return <Truck size={14} />
     if (s === 'cancelled') return <XCircle size={14} />
     return <Clock size={14} />
+  }
+
+  const renderReviewStatusBadge = (review: CustomerReviewSummaryItem) => {
+    const status = review.status
+    if (status === 'approved') {
+      return (
+        <span className="profile-order-review-status is-approved">
+          <CheckCircle size={13} />
+          <span>Review Approved</span>
+        </span>
+      )
+    }
+    if (status === 'rejected') {
+      return (
+        <span className="profile-order-review-status is-rejected">
+          <Ban size={13} />
+          <span>Review Rejected</span>
+        </span>
+      )
+    }
+    return (
+      <span className="profile-order-review-status is-pending">
+        <Clock size={13} />
+        <span>Review Pending Approval</span>
+      </span>
+    )
   }
 
   return (
@@ -117,7 +277,7 @@ const ProfileOrders: React.FC = () => {
       <div className="profile-card-header">
         <h2 className="profile-card-title">My Orders</h2>
         <p className="profile-card-subtitle">
-          Track your current orders and review past purchases.
+          Track your orders, open order details, and write verified-purchase reviews once delivered.
         </p>
       </div>
 
@@ -191,51 +351,296 @@ const ProfileOrders: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div className="profile-orders-list">
-          {orders.map((order) => (
-            <div key={order.id} className="profile-order-item reveal-on-scroll">
-              <div className="profile-order-top-bar">
-                <div className="profile-order-meta">
-                  <span className="profile-order-number">Order #{order.reference}</span>
-                  <span className="profile-order-date">Placed on {order.date}</span>
-                </div>
-                <div
-                  className={`profile-order-status-badge status-${order.status
-                    .toLowerCase()
-                    .replace(' ', '-')}`}
-                >
-                  {renderStatusIcon(order.status)}
-                  <span>{order.status}</span>
-                </div>
-              </div>
-
-              <div className="profile-order-body">
-                <div className="profile-order-img-wrap">
-                  <img src={order.image} alt={order.title} className="profile-order-img" />
-                </div>
-
-                <div className="profile-order-details">
-                  <h3 className="profile-order-item-title">{order.title}</h3>
-                  <p className="profile-order-item-edition">{order.edition}</p>
-                  <div className="profile-order-price-qty">
-                    <span className="profile-order-price">₹{order.price.toLocaleString('en-IN')}</span>
-                    <span className="profile-order-qty">Qty: {order.quantity}</span>
-                  </div>
-                </div>
-
-                <div className="profile-order-actions">
-                  <button type="button" className="profile-order-track-btn">
-                    <span>Track Order</span>
-                    <ArrowRight size={14} />
-                  </button>
-                  <button type="button" className="profile-order-invoice-btn">
-                    View Invoice
-                  </button>
-                </div>
-              </div>
+        <>
+          {invoiceError && (
+            <div
+              style={{
+                marginBottom: '16px',
+                padding: '12px 16px',
+                borderRadius: '10px',
+                backgroundColor: '#FEF2F2',
+                border: '1px solid #FCA5A5',
+                color: '#991B1B',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                fontSize: '13.5px',
+              }}
+              role="alert"
+            >
+              <AlertCircle size={18} color="#DC2626" />
+              <span>{invoiceError}</span>
             </div>
-          ))}
-        </div>
+          )}
+
+          <div className="profile-orders-list">
+            {orders.map((order) => {
+              const orderKey = String(order.id)
+              const activeOrder = detailedOrders[orderKey] || order
+              const isExpanded = expandedOrderId === orderKey
+              const isLoadingDetails = loadingOrderId === orderKey
+              const isDownloading = downloadingOrderId === orderKey
+              const status = activeOrder.order_status || 'Pending'
+              const isDelivered = status.trim().toLowerCase() === 'delivered'
+              const ref = activeOrder.order_reference || orderKey
+              const items = Array.isArray(activeOrder.items) ? activeOrder.items : []
+              const firstItem = items[0]
+              const itemCount = items.reduce((acc, it) => acc + (Number(it.quantity) || 1), 0) || 1
+              const eligibility = eligibilityByOrderId[orderKey]
+
+              return (
+                <div key={orderKey} className="profile-order-item reveal-on-scroll">
+                  <div className="profile-order-top-bar">
+                    <div className="profile-order-meta">
+                      <span className="profile-order-number">Order #{ref}</span>
+                      <span className="profile-order-date">
+                        Placed on {formatDate(activeOrder.created_at)}
+                      </span>
+                    </div>
+                    <div
+                      className={`profile-order-status-badge status-${status
+                        .toLowerCase()
+                        .replace(/\s+/g, '-')}`}
+                    >
+                      {renderStatusIcon(status)}
+                      <span>{status}</span>
+                    </div>
+                  </div>
+
+                  <div className="profile-order-body">
+                    <div className="profile-order-img-wrap">
+                      <img
+                        src={resolveProductImage(firstItem?.image)}
+                        alt={firstItem?.product_name || 'The Gifted Pencil Order'}
+                        className="profile-order-img"
+                      />
+                    </div>
+
+                    <div className="profile-order-details">
+                      <h3 className="profile-order-item-title">
+                        {firstItem?.product_name || 'The Gifted Pencil Order'}
+                        {items.length > 1 ? ` + ${items.length - 1} more` : ''}
+                      </h3>
+                      <p className="profile-order-item-edition">
+                        {items.length} {items.length === 1 ? 'product' : 'products'} • Qty: {itemCount}
+                      </p>
+                      <div className="profile-order-price-qty">
+                        <span className="profile-order-price">
+                          ₹{Number(activeOrder.total_price || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="profile-order-actions">
+                      <button
+                        type="button"
+                        className="profile-order-track-btn"
+                        onClick={() => handleToggleOrderDetails(order)}
+                      >
+                        <span>{isExpanded ? 'Hide Details' : 'Order Details'}</span>
+                        {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="profile-order-invoice-btn"
+                        disabled={isDownloading}
+                        style={isDownloading ? { opacity: 0.65, cursor: 'wait' } : undefined}
+                        onClick={() => handleViewInvoice(order)}
+                      >
+                        {isDownloading ? 'Preparing PDF...' : 'View Invoice'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="profile-order-details-panel">
+                      {isLoadingDetails ? (
+                        <div className="profile-order-details-loading">
+                          <Loader2 size={16} className="animate-spin" />
+                          <span>Loading order items & review eligibility...</span>
+                        </div>
+                      ) : (
+                        <>
+                          {reviewFeedback && (
+                            <div
+                              className={`profile-order-review-banner ${
+                                reviewFeedback.type === 'error' ? 'is-error' : 'is-success'
+                              }`}
+                              role="status"
+                            >
+                              {reviewFeedback.text}
+                            </div>
+                          )}
+
+                          <div className="profile-order-subitems">
+                            {items.length === 0 ? (
+                              <p className="profile-order-review-hint">
+                                No itemized product records found for this order.
+                              </p>
+                            ) : (
+                              items.map((item) => {
+                              const pid = Number(item.product_id)
+                              const eligItem = eligibility?.items?.find((x) => x.productId === pid)
+                              const existingReview =
+                                eligItem?.existingReview || reviewsByProductId[pid] || null
+                              const canWriteReview =
+                                pid > 0 &&
+                                !existingReview &&
+                                (eligItem ? eligItem.canReview : isDelivered)
+                              const isComposingThis =
+                                activeComposer?.orderId === Number(activeOrder.id) &&
+                                activeComposer?.productId === pid
+
+                              return (
+                                <div key={`${orderKey}-${pid}`} className="profile-order-subitem">
+                                  <div className="profile-order-subitem-row">
+                                    <div className="profile-order-subitem-info">
+                                      <strong className="profile-order-subitem-name">
+                                        {item.product_name}
+                                      </strong>
+                                      <span className="profile-order-subitem-meta">
+                                        Qty: {item.quantity} • ₹
+                                        {Number(item.price || 0).toLocaleString('en-IN')}
+                                      </span>
+                                    </div>
+
+                                    <div className="profile-order-subitem-action">
+                                      {existingReview ? (
+                                        renderReviewStatusBadge(existingReview)
+                                      ) : canWriteReview ? (
+                                        <button
+                                          type="button"
+                                          className="profile-order-write-review-btn"
+                                          onClick={() =>
+                                            openReviewComposer(
+                                              Number(activeOrder.id),
+                                              pid,
+                                              item.product_name
+                                            )
+                                          }
+                                        >
+                                          <MessageSquarePlus size={14} />
+                                          <span>Write Review</span>
+                                        </button>
+                                      ) : (
+                                        <span className="profile-order-review-hint">
+                                          {eligItem?.reason ||
+                                            'Reviews open once order is delivered'}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {existingReview && (
+                                    <div className="profile-order-existing-review">
+                                      <div className="profile-order-stars-row">
+                                        {[1, 2, 3, 4, 5].map((s) => (
+                                          <Star
+                                            key={s}
+                                            size={13}
+                                            fill={s <= existingReview.rating ? '#D97706' : 'none'}
+                                            stroke={
+                                              s <= existingReview.rating ? '#D97706' : '#C4B5AB'
+                                            }
+                                          />
+                                        ))}
+                                        <span className="profile-order-rating-label">
+                                          {existingReview.rating}/5
+                                        </span>
+                                      </div>
+                                      <p className="profile-order-existing-review-text">
+                                        {existingReview.reviewText}
+                                      </p>
+                                    </div>
+                                  )}
+
+                                  {isComposingThis && (
+                                    <form
+                                      onSubmit={handleSubmitReview}
+                                      className="profile-order-review-form"
+                                    >
+                                      <div className="profile-order-review-form-header">
+                                        <span>Rate "{item.product_name}"</span>
+                                        <div
+                                          className="profile-order-star-picker"
+                                          role="radiogroup"
+                                          aria-label="Star rating"
+                                        >
+                                          {[1, 2, 3, 4, 5].map((starVal) => (
+                                            <button
+                                              key={starVal}
+                                              type="button"
+                                              role="radio"
+                                              onClick={() => setRating(starVal)}
+                                              aria-label={`Rate ${starVal} out of 5 stars`}
+                                              aria-checked={rating === starVal}
+                                              className="profile-order-star-btn"
+                                              disabled={isSubmittingReview}
+                                            >
+                                              <Star
+                                                size={20}
+                                                fill={starVal <= rating ? '#D97706' : 'none'}
+                                                stroke={
+                                                  starVal <= rating ? '#D97706' : '#B8AAA0'
+                                                }
+                                              />
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+
+                                      <textarea
+                                        rows={3}
+                                        maxLength={2000}
+                                        value={reviewText}
+                                        onChange={(e) => setReviewText(e.target.value)}
+                                        placeholder="Share your honest experience with this product..."
+                                        className="profile-order-review-textarea"
+                                        disabled={isSubmittingReview}
+                                      />
+
+                                      <div className="profile-order-review-form-footer">
+                                        <span className="profile-order-review-char-count">
+                                          {reviewText.trim().length}/2000 • Pending admin approval
+                                          after submit
+                                        </span>
+                                        <div className="profile-order-review-form-btns">
+                                          <button
+                                            type="button"
+                                            onClick={() => setActiveComposer(null)}
+                                            className="profile-order-invoice-btn"
+                                            disabled={isSubmittingReview}
+                                          >
+                                            Cancel
+                                          </button>
+                                          <button
+                                            type="submit"
+                                            className="profile-order-track-btn"
+                                            disabled={isSubmittingReview}
+                                          >
+                                            {isSubmittingReview
+                                              ? 'Submitting...'
+                                              : 'Submit Review'}
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </form>
+                                  )}
+                                </div>
+                              )
+                            })
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </>
       )}
     </div>
   )
