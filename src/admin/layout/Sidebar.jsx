@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { LogOut, X, ChevronDown, ChevronRight } from "lucide-react";
 import axios from "axios";
 import api from "../api/axios.js";
+import { API_BASE_URL as API_ORIGIN } from "../../services/api";
 import defaultLogo from "../assets/Imgaes/Logo.jpg";
 import { navItems } from "./navItems";
 
@@ -18,7 +19,7 @@ export default function Sidebar({ onClose, onLogout }) {
   const adminId = admin?.id;
   const token = localStorage.getItem("token");
 
-  const BASE_URL = import.meta.env.VITE_API_URL;
+  const BASE_URL = API_ORIGIN;
   const API_BASE_URL = `${BASE_URL}/settings`;
 
   const withAdminId = (path) =>

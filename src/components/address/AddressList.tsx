@@ -39,6 +39,7 @@ function mapBackendToDeliveryAddress(a: BackendAddress): DeliveryAddress {
     id: String(a.id),
     name: a.customer_name || a.name || 'Customer',
     phone: a.phone || '',
+    email: a.email || undefined,
     tag: (a.tag as 'Home' | 'Work' | 'Other') || 'Home',
     addressLine:
       a.addressLine ||
@@ -82,10 +83,37 @@ const AddressList: React.FC<AddressListProps> = ({
     setTimeout(() => setFeedbackMsg(null), 3500)
   }, [])
 
+  const refreshAddressesFromServer = useCallback(
+    async (preferredId?: string): Promise<DeliveryAddress[]> => {
+      const serverAddresses = await addressApi.getAddresses()
+      const mapped = serverAddresses.map(mapBackendToDeliveryAddress)
+      setAddresses(mapped)
+
+      if (mapped.length > 0) {
+        const preferred =
+          (preferredId ? mapped.find((a) => a.id === preferredId) : undefined) ||
+          (selectedId ? mapped.find((a) => a.id === selectedId) : undefined)
+        const target = preferred || mapped.find((a) => a.isDefault) || mapped[0]
+        if (target) {
+          onSelectAddress(target.id, target)
+        }
+      } else {
+        onSelectAddress('', undefined)
+      }
+
+      return mapped
+    },
+    [onSelectAddress, selectedId]
+  )
+
   // Fetch addresses from backend for authenticated users once auth state is ready
   useEffect(() => {
     if (isAuthLoading) return
-    if (!isAuthenticated) return
+    if (!isAuthenticated) {
+      setAddresses([])
+      onSelectAddress('', undefined)
+      return
+    }
 
     let ignore = false
 
@@ -100,13 +128,14 @@ const AddressList: React.FC<AddressListProps> = ({
           const mapped = serverAddresses.map(mapBackendToDeliveryAddress)
           setAddresses(mapped)
 
-          // Select default address if none selected yet, without triggering a re-render cycle
-          const defaultAddr = mapped.find((a) => a.isDefault) || mapped[0]
-          if (defaultAddr) {
-            onSelectAddress(defaultAddr.id, defaultAddr)
+          const existingSelected = selectedId ? mapped.find((a) => a.id === selectedId) : undefined
+          const targetAddr = existingSelected || mapped.find((a) => a.isDefault) || mapped[0]
+          if (targetAddr) {
+            onSelectAddress(targetAddr.id, targetAddr)
           }
         } else {
           setAddresses([])
+          onSelectAddress('', undefined)
         }
       } catch (err: unknown) {
         if (ignore) return
@@ -192,46 +221,36 @@ const AddressList: React.FC<AddressListProps> = ({
       return
     }
 
-    if (isAuthenticated) {
-      try {
-        await addressApi.deleteAddress(id)
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Failed to delete address on server.'
-        showFeedback(msg, 'error')
-        return
-      }
+    if (!isAuthenticated) {
+      showFeedback('Please log in to manage saved delivery addresses.', 'error')
+      return
     }
 
-    setAddresses((prev) => {
-      const remaining = prev.filter((addr) => addr.id !== id)
-      if (selectedId === id && remaining.length > 0) {
-        onSelectAddress(remaining[0].id, remaining[0])
-      }
-      return remaining
-    })
-    showFeedback('Address removed successfully.')
+    try {
+      await addressApi.deleteAddress(id)
+      await refreshAddressesFromServer(selectedId === id ? undefined : selectedId)
+      showFeedback('Address removed successfully.')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to delete address on server.'
+      showFeedback(msg, 'error')
+    }
   }
 
   const handleSetDefault = async (addr: DeliveryAddress, e: React.MouseEvent) => {
     e.stopPropagation()
-    if (isAuthenticated) {
-      try {
-        await addressApi.setDefaultAddress(addr.id)
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Failed to set default address.'
-        showFeedback(msg, 'error')
-        return
-      }
+    if (!isAuthenticated) {
+      showFeedback('Please log in to set a default delivery address.', 'error')
+      return
     }
 
-    setAddresses((prev) =>
-      prev.map((a) => ({
-        ...a,
-        isDefault: a.id === addr.id,
-      }))
-    )
-    onSelectAddress(addr.id, { ...addr, isDefault: true })
-    showFeedback('Address set as default.')
+    try {
+      await addressApi.setDefaultAddress(addr.id)
+      await refreshAddressesFromServer(addr.id)
+      showFeedback('Address set as default.')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to set default address.'
+      showFeedback(msg, 'error')
+    }
   }
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -254,67 +273,26 @@ const AddressList: React.FC<AddressListProps> = ({
       is_default: formData.isDefault,
     }
 
+    if (!isAuthenticated) {
+      showFeedback('Please log in to save a delivery address.', 'error')
+      return
+    }
+
     setIsSubmitting(true)
     try {
       if (editingAddressId) {
-        // Edit existing address
-        let updatedAddr: DeliveryAddress
-        if (isAuthenticated) {
-          const res = await addressApi.updateAddress(editingAddressId, payload)
-          updatedAddr = mapBackendToDeliveryAddress(res)
-        } else {
-          const constructedAddressLine = `${formData.street.trim()}${
-            formData.colony ? ', ' + formData.colony.trim() : ''
-          }, ${formData.city.trim()}, ${formData.state.trim()} – ${formData.pincode.trim()}`
-          updatedAddr = {
-            id: editingAddressId,
-            name: formData.name.trim(),
-            phone: formData.phone.trim(),
-            tag: formData.tag,
-            addressLine: constructedAddressLine,
-            isDefault: formData.isDefault,
-            house_details: formData.street.trim(),
-            street_area: formData.colony.trim(),
-            city: formData.city.trim(),
-            state: formData.state.trim(),
-            pincode: formData.pincode.trim(),
-          }
+        const res = await addressApi.updateAddress(editingAddressId, payload)
+        if (!res?.id) {
+          throw new Error('Server did not return a saved address identifier.')
         }
-
-        setAddresses((prev) =>
-          prev.map((a) => (a.id === editingAddressId ? updatedAddr : a))
-        )
-        if (editingAddressId === selectedId) {
-          onSelectAddress(editingAddressId, updatedAddr)
-        }
+        await refreshAddressesFromServer(selectedId === editingAddressId ? String(res.id) : selectedId)
         showFeedback('Address updated successfully.')
       } else {
-        // Create new address
-        let newAddr: DeliveryAddress
-        if (isAuthenticated) {
-          const res = await addressApi.createAddress(payload)
-          newAddr = mapBackendToDeliveryAddress(res)
-        } else {
-          const constructedAddressLine = `${formData.street.trim()}${
-            formData.colony ? ', ' + formData.colony.trim() : ''
-          }, ${formData.city.trim()}, ${formData.state.trim()} – ${formData.pincode.trim()}`
-          newAddr = {
-            id: `addr-${Date.now()}`,
-            name: formData.name.trim(),
-            phone: formData.phone.trim(),
-            tag: formData.tag,
-            addressLine: constructedAddressLine,
-            isDefault: formData.isDefault,
-            house_details: formData.street.trim(),
-            street_area: formData.colony.trim(),
-            city: formData.city.trim(),
-            state: formData.state.trim(),
-            pincode: formData.pincode.trim(),
-          }
+        const res = await addressApi.createAddress(payload)
+        if (!res?.id) {
+          throw new Error('Server did not confirm the saved address.')
         }
-
-        setAddresses((prev) => [...prev, newAddr])
-        onSelectAddress(newAddr.id, newAddr)
+        await refreshAddressesFromServer(String(res.id))
         showFeedback('New address saved and selected.')
       }
       setIsModalOpen(false)

@@ -35,6 +35,13 @@ const Address: React.FC = () => {
       } catch {
         // storage unavailable
       }
+    } else {
+      setSelectedAddress(undefined)
+      try {
+        sessionStorage.removeItem('tgp_selected_address')
+      } catch {
+        // storage unavailable
+      }
     }
   }, [])
 

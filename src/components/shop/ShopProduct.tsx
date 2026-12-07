@@ -104,30 +104,38 @@ const ShopProduct = () => {
   const startIndex = (currentPage - 1) * PAGE_SIZE
   const paginatedProducts = filteredProducts.slice(startIndex, startIndex + PAGE_SIZE)
 
-  const handleAddToCart = (productId: number) => {
+  const handleAddToCart = async (productId: number) => {
     const product = products.find((p) => p.id === productId)
     if (!product) return
 
-    addToCart({
-      id: product.id,
-      name: product.name,
-      subtitle: product.subtitle || '',
-      price: product.price,
-      quantity: 1,
-      image: product.image,
-      slug: product.slug,
-    })
+    try {
+      await addToCart({
+        id: product.id,
+        name: product.name,
+        subtitle: product.subtitle || '',
+        price: product.price,
+        quantity: 1,
+        image: product.image,
+        slug: product.slug,
+      })
 
-    setAddedProductId(productId)
-    setToastMessage(`"${product.name}" added to your cart.`)
+      setAddedProductId(productId)
+      setToastMessage(`"${product.name}" added to your cart.`)
 
-    setTimeout(() => {
-      setAddedProductId((current) => (current === productId ? null : current))
-    }, 2800)
+      setTimeout(() => {
+        setAddedProductId((current) => (current === productId ? null : current))
+      }, 2800)
 
-    setTimeout(() => {
-      setToastMessage(null)
-    }, 4500)
+      setTimeout(() => {
+        setToastMessage(null)
+      }, 4500)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to add item to cart.'
+      setToastMessage(msg)
+      setTimeout(() => {
+        setToastMessage(null)
+      }, 4500)
+    }
   }
 
   const handleClearSearch = () => {

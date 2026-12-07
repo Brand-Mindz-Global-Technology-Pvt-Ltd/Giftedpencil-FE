@@ -3,6 +3,7 @@ import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import axios from 'axios';
 import { sanitizeHtml } from '../../../utils/sanitizeHtml';
+import { API_BASE_URL as API_ORIGIN } from '../../../../services/api';
 
 function PrivacySettings() {
   const [privacyData, setPrivacyData] = useState({
@@ -19,7 +20,7 @@ function PrivacySettings() {
   const [success, setSuccess] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
-  const BASE_URL = import.meta.env.VITE_API_URL;
+  const BASE_URL = API_ORIGIN;
   const API_BASE_URL = `${BASE_URL}/settings`;
 
   const getAdminId = () => {

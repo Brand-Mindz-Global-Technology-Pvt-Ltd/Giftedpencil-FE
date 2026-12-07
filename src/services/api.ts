@@ -3,11 +3,70 @@
  * Connects frontend with Node.js + Express + MySQL modular backend
  */
 
-export const API_BASE_URL: string =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'http://localhost:5000'
+function resolveApiBaseUrl(): string {
+  const configuredUrl =
+    import.meta.env.VITE_API_URL?.trim() || import.meta.env.VITE_API_BASE_URL?.trim()
+
+  if (!configuredUrl) {
+    if (import.meta.env.DEV) return 'http://localhost:5000'
+    throw new Error('Production API URL is not configured. Set VITE_API_URL or VITE_API_BASE_URL.')
+  }
+
+  let parsedUrl: URL
+  try {
+    parsedUrl = new URL(configuredUrl)
+  } catch {
+    throw new Error('API base URL must be a valid absolute URL.')
+  }
+
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    throw new Error('API base URL must use HTTP or HTTPS.')
+  }
+
+  const hostname = parsedUrl.hostname.toLowerCase().replace(/\.$/, '')
+  const isLoopback =
+    hostname === 'localhost' ||
+    hostname === '::1' ||
+    hostname === '[::1]' ||
+    /^127(?:\.\d{1,3}){3}$/.test(hostname)
+
+  if (import.meta.env.PROD && isLoopback) {
+    throw new Error('Production API URL must not point to localhost or a loopback address.')
+  }
+
+  if (import.meta.env.PROD && parsedUrl.protocol !== 'https:') {
+    throw new Error('Production API URL must use HTTPS.')
+  }
+
+  return configuredUrl.replace(/\/+$/, '')
+}
+
+export const API_BASE_URL: string = resolveApiBaseUrl()
 
 export const TOKEN_STORAGE_KEY = 'tgp_auth_token'
+export const GUEST_SESSION_STORAGE_KEY = 'tgp_guest_session_id'
+
+export function getStoredGuestSessionId(): string | null {
+  try {
+    const val =
+      localStorage.getItem(GUEST_SESSION_STORAGE_KEY) ||
+      sessionStorage.getItem(GUEST_SESSION_STORAGE_KEY)
+    return val && val.trim() && val.trim() !== 'guest-default' ? val.trim() : null
+  } catch {
+    return null
+  }
+}
+
+export function setStoredGuestSessionId(sessionId: string): void {
+  const clean = typeof sessionId === 'string' ? sessionId.trim() : ''
+  if (!clean || clean === 'guest-default') return
+  try {
+    localStorage.setItem(GUEST_SESSION_STORAGE_KEY, clean)
+    sessionStorage.setItem(GUEST_SESSION_STORAGE_KEY, clean)
+  } catch {
+    // Storage access unavailable
+  }
+}
 
 /**
  * Token Storage Utilities
@@ -148,11 +207,16 @@ export async function apiRequest<T = unknown>(
     ...(options.headers || {}),
   }
 
-  // Automatically attach Bearer token if available
+  // Automatically attach Bearer token if available, otherwise forward stable guest session ID
   if (resolvedToken) {
     headers['Authorization'] = `Bearer ${resolvedToken}`
   } else if (options.requireAuth) {
     throw new ApiError('Authentication required. Please log in.', 401)
+  } else {
+    const guestSessionId = getStoredGuestSessionId()
+    if (guestSessionId && !headers['X-Session-Id'] && !headers['x-session-id']) {
+      headers['X-Session-Id'] = guestSessionId
+    }
   }
 
   let requestBody: string | undefined
@@ -179,6 +243,11 @@ export async function apiRequest<T = unknown>(
         ? `Unable to connect to server: ${netErr.message}`
         : 'Network connection failed. Please verify your internet connection.'
     throw new ApiError(errorMsg, 0)
+  }
+
+  const returnedGuestSession = response.headers.get('x-session-id')
+  if (returnedGuestSession && returnedGuestSession.trim()) {
+    setStoredGuestSessionId(returnedGuestSession)
   }
 
   // Handle 401 Unauthorized globally
@@ -1208,6 +1277,44 @@ export const ordersApi = {
   },
 }
 
+export interface PayuInitiateResponse {
+  order_reference: string
+  txnid: string
+  amount: number
+  currency: 'INR'
+  paymentUrl: string
+}
+
+export interface PayuVerifyResponse {
+  status: 'PAID' | 'FAILED' | 'PENDING'
+  order_reference: string
+  order_status: string
+  payment_status: string
+  amount: number
+  transaction_id?: string
+  message: string
+}
+
+export const payuApi = {
+  async initiate(payload: CheckoutOrderPayload & { order_reference?: string }): Promise<PayuInitiateResponse> {
+    const raw = await apiRequest<any>('/api/payu/initiate', {
+      method: 'POST',
+      body: payload,
+      requireAuth: true,
+    })
+    return (raw?.data || raw) as PayuInitiateResponse
+  },
+
+  async verify(orderReference: string): Promise<PayuVerifyResponse> {
+    const raw = await apiRequest<any>('/api/payu/verify', {
+      method: 'POST',
+      body: { order_reference: orderReference.trim() },
+      requireAuth: true,
+    })
+    return (raw?.data || raw) as PayuVerifyResponse
+  },
+}
+
 /**
  * Backend Profile Types & Service
  */
@@ -1695,6 +1802,7 @@ export default {
   cartApi,
   addressApi,
   ordersApi,
+  payuApi,
   profileApi,
   wishlistApi,
   contactApi,

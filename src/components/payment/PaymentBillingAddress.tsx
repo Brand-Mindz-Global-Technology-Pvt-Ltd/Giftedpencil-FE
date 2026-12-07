@@ -34,10 +34,11 @@ const PaymentBillingAddress: React.FC = () => {
       // ignore
     }
     return {
-      name: 'Ananya R',
-      addressLine: '12/4, South Street, NGO Colony, Tirunelveli – 627007, Tamil Nadu',
+      name: 'No delivery address selected',
+      addressLine: 'Please select or add a delivery address before proceeding to payment.',
+      missing: true,
     }
-  })()
+  })() as { name: string; addressLine: string; missing?: boolean }
 
   const handleChangeAddress = () => {
     navigate('/address')
@@ -77,9 +78,9 @@ const PaymentBillingAddress: React.FC = () => {
           type="button"
           className="payment-address-change-btn"
           onClick={handleChangeAddress}
-          aria-label="Change address"
+          aria-label={address.missing ? 'Select address' : 'Change address'}
         >
-          Change
+          {address.missing ? 'Select' : 'Change'}
         </button>
       </div>
     </div>

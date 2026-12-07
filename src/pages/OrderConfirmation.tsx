@@ -8,6 +8,10 @@ const OrderConfirmation: React.FC = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const order = (location.state as { order?: BackendOrder } | null)?.order
+  const paymentStatusLower = String(order?.payment_status || '')
+    .trim()
+    .toLowerCase()
+  const isPaidOrder = paymentStatusLower === 'paid' || paymentStatusLower === 'captured'
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -18,9 +22,14 @@ const OrderConfirmation: React.FC = () => {
       }, 3000)
       return () => clearTimeout(timer)
     }
-  }, [order, navigate])
 
-  if (!order) {
+    // Never allow unpaid/unverified orders to bypass payment verification
+    if (!isPaidOrder) {
+      navigate('/payment', { replace: true })
+    }
+  }, [order, isPaidOrder, navigate])
+
+  if (!order || !isPaidOrder) {
     return (
       <div className="order-confirmation-page" style={{ minHeight: '60vh', padding: '80px 20px', textAlign: 'center' }}>
         <div style={{ maxWidth: '480px', margin: '0 auto', color: '#7E3540' }}>

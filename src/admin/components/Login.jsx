@@ -3,7 +3,7 @@
 
 import { useState, useCallback } from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, AlertTriangle } from "lucide-react";
 import { loginSchema } from "../schema/authschema";
 import { useAuth } from "../context/Authcontext";
@@ -109,17 +109,9 @@ export default function Login() {
 
                                 {/* PASSWORD */}
                                 <div>
-                                    <div className="flex items-center justify-between mb-1">
-                                        <label className="block text-sm font-medium text-slate-700">
-                                            Password <span className="text-red-500">*</span>
-                                        </label>
-                                        <Link
-                                            to="/admin/forgotpassword"
-                                            className="text-sm text-indigo-600 hover:underline"
-                                        >
-                                            Forgot?
-                                        </Link>
-                                    </div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                                        Password <span className="text-red-500">*</span>
+                                    </label>
 
                                     <div className="relative">
                                         <Field
@@ -167,16 +159,6 @@ export default function Login() {
                         )}
                     </Formik>
 
-                    {/* FOOTER */}
-                    <p className="mt-6 text-center text-sm text-slate-500">
-                        Don’t have an account?{" "}
-                        <Link
-                            to="/admin/register"
-                            className="text-indigo-600 font-medium hover:underline"
-                        >
-                            Register
-                        </Link>
-                    </p>
                 </div>
             </main>
         </div>

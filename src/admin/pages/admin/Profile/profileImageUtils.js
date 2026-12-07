@@ -1,3 +1,5 @@
+import { API_BASE_URL } from "../../../../services/api";
+
 const INVALID_PLACEHOLDER_URLS = new Set([
   "https://prourls.link/9hrWiS",
   "null",
@@ -29,13 +31,8 @@ export function resolveAdminImageUrl(rawValue) {
     return trimmed;
   }
 
-  const baseUrl =
-    import.meta.env.VITE_API_URL ||
-    import.meta.env.VITE_API_BASE_URL ||
-    "http://localhost:5000";
-  const cleanBase = String(baseUrl).replace(/\/+$/, "");
   const cleanPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
-  return `${cleanBase}${cleanPath}`;
+  return `${API_BASE_URL}${cleanPath}`;
 }
 
 /**

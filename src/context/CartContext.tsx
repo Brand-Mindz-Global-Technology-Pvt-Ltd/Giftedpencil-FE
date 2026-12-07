@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import { cartApi, type BackendCartSummary, type BackendCartItem } from '../services/api'
 import { resolveProductImage } from '../utils/productImages'
+import { useAuth } from './AuthContext'
 
 export interface CartItem {
   id: number | string
@@ -71,8 +72,7 @@ function extractProductId(id: number | string): number {
   if (!isNaN(num) && num > 0) {
     return num
   }
-  // Default to product 1 if slug or non-numeric ID passed
-  return 1
+  throw new Error(`Invalid product ID: ${id}`)
 }
 
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -107,9 +107,16 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(499)
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [cartError, setCartError] = useState<string | null>(null)
+  const { user, token } = useAuth()
+  const prevTokenRef = useRef<string | null>(token)
+  const latestSyncSeqRef = useRef<number>(0)
+  const mutationQueueRef = useRef<Promise<unknown>>(Promise.resolve())
 
   // Apply server cart summary to state and sync local cache
-  const applyCartSummary = (summary: BackendCartSummary) => {
+  const applyCartSummary = useCallback((summary: BackendCartSummary, seq?: number) => {
+    if (seq !== undefined && seq < latestSyncSeqRef.current) {
+      return
+    }
     const mapped = summary.items.map(mapBackendItemToFrontend)
     setItems(mapped)
     setItemCount(summary.total_items)
@@ -123,32 +130,62 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch {
       // local storage unavailable
     }
-  }
+  }, [])
+
+  const enqueueMutation = useCallback(<T,>(operation: () => Promise<T>): Promise<T> => {
+    const run = mutationQueueRef.current.then(operation, operation)
+    mutationQueueRef.current = run.catch(() => undefined)
+    return run
+  }, [])
 
   // Fetch live cart from backend
-  const refreshCart = async () => {
+  const refreshCart = useCallback(async () => {
+    const seq = ++latestSyncSeqRef.current
     setCartError(null)
     try {
       const summary = await cartApi.getCart()
-      applyCartSummary(summary)
+      applyCartSummary(summary, seq)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to synchronize cart with server'
-      setCartError(msg)
+      if (seq === latestSyncSeqRef.current) {
+        const msg = err instanceof Error ? err.message : 'Failed to synchronize cart with server'
+        setCartError(msg)
+      }
     } finally {
-      setIsLoading(false)
+      if (seq === latestSyncSeqRef.current) {
+        setIsLoading(false)
+      }
     }
-  }
+  }, [applyCartSummary])
 
   useEffect(() => {
     let isMounted = true
+    const seq = ++latestSyncSeqRef.current
+    const tokenChanged = prevTokenRef.current !== token
+    prevTokenRef.current = token
+
+    if (tokenChanged) {
+      setIsLoading(true)
+      setCartError(null)
+      setItems([])
+      setItemCount(0)
+      setSubtotal(0)
+      setShipping(0)
+      setTotal(0)
+      try {
+        localStorage.removeItem(CART_STORAGE_KEY)
+      } catch {
+        // storage unavailable
+      }
+    }
+
     const initCart = async () => {
       try {
         const summary = await cartApi.getCart()
         if (isMounted) {
-          applyCartSummary(summary)
+          applyCartSummary(summary, seq)
         }
       } catch (err: unknown) {
-        if (isMounted) {
+        if (isMounted && seq === latestSyncSeqRef.current) {
           const msg = err instanceof Error ? err.message : 'Failed to load cart'
           setCartError(msg)
         }
@@ -164,21 +201,24 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [applyCartSummary, user?.id, token])
 
   const addToCart = async (newItem: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
     const qtyToAdd = newItem.quantity && newItem.quantity > 0 ? newItem.quantity : 1
     const pId = extractProductId(newItem.productId || newItem.id)
 
     setCartError(null)
-    try {
-      const res = await cartApi.addItem(pId, qtyToAdd)
-      applyCartSummary(res.cart)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to add item to cart'
-      setCartError(msg)
-      throw err
-    }
+    return enqueueMutation(async () => {
+      const seq = ++latestSyncSeqRef.current
+      try {
+        const res = await cartApi.addItem(pId, qtyToAdd)
+        applyCartSummary(res.cart, seq)
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Failed to add item to cart'
+        setCartError(msg)
+        throw err
+      }
+    })
   }
 
   const updateQuantity = async (id: number | string, delta: number) => {
@@ -188,44 +228,53 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const targetQty = currentQty + delta
 
     setCartError(null)
-    try {
-      if (targetQty <= 0) {
-        const res = await cartApi.removeItem(pId)
-        applyCartSummary(res.cart)
-      } else {
-        const res = await cartApi.updateQuantity(pId, targetQty)
-        applyCartSummary(res.cart)
+    return enqueueMutation(async () => {
+      const seq = ++latestSyncSeqRef.current
+      try {
+        if (targetQty <= 0) {
+          const res = await cartApi.removeItem(pId)
+          applyCartSummary(res.cart, seq)
+        } else {
+          const res = await cartApi.updateQuantity(pId, targetQty)
+          applyCartSummary(res.cart, seq)
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Failed to update item quantity'
+        setCartError(msg)
+        throw err
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to update item quantity'
-      setCartError(msg)
-      throw err
-    }
+    })
   }
 
   const removeItem = async (id: number | string) => {
     const pId = extractProductId(id)
     setCartError(null)
-    try {
-      const res = await cartApi.removeItem(pId)
-      applyCartSummary(res.cart)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to remove item from cart'
-      setCartError(msg)
-      throw err
-    }
+    return enqueueMutation(async () => {
+      const seq = ++latestSyncSeqRef.current
+      try {
+        const res = await cartApi.removeItem(pId)
+        applyCartSummary(res.cart, seq)
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Failed to remove item from cart'
+        setCartError(msg)
+        throw err
+      }
+    })
   }
 
   const clearCart = async () => {
     setCartError(null)
-    try {
-      const res = await cartApi.clearCart()
-      applyCartSummary(res.cart)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to clear cart'
-      setCartError(msg)
-      throw err
-    }
+    return enqueueMutation(async () => {
+      const seq = ++latestSyncSeqRef.current
+      try {
+        const res = await cartApi.clearCart()
+        applyCartSummary(res.cart, seq)
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Failed to clear cart'
+        setCartError(msg)
+        throw err
+      }
+    })
   }
 
   return (

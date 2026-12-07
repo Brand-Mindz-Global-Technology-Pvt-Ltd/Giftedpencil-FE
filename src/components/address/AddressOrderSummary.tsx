@@ -14,10 +14,8 @@ const AddressOrderSummary: React.FC<AddressOrderSummaryProps> = ({ selectedAddre
   const { items, subtotal, shipping, total } = useCart()
 
   const handleProceedToPayment = () => {
-    if (items.length === 0) return
-    if (selectedAddress) {
-      sessionStorage.setItem('tgp_selected_address', JSON.stringify(selectedAddress))
-    }
+    if (items.length === 0 || !selectedAddress) return
+    sessionStorage.setItem('tgp_selected_address', JSON.stringify(selectedAddress))
     navigate('/payment', { state: { selectedAddress } })
   }
 
@@ -89,9 +87,15 @@ const AddressOrderSummary: React.FC<AddressOrderSummaryProps> = ({ selectedAddre
           </div>
 
           {/* Primary Proceed CTA Button */}
+          {!selectedAddress && (
+            <p style={{ fontSize: '12.5px', color: '#991B1B', marginBottom: '10px', fontWeight: 500 }}>
+              Please select or add a delivery address to continue.
+            </p>
+          )}
           <button
             type="button"
             className="address-proceed-btn"
+            disabled={!selectedAddress}
             onClick={handleProceedToPayment}
             aria-label="Proceed to Payment"
           >

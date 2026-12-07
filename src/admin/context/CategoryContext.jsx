@@ -1,10 +1,10 @@
 // src/context/CategoryContext.jsx
 import { createContext, useContext, useState, useEffect } from "react";
+import { API_BASE_URL } from "../../services/api";
 
 const CategoryContext = createContext();
 
 export const CategoryProvider = ({ children }) => {
-    const API_BASE_URL = import.meta.env.VITE_API_URL;
     const adminId = JSON.parse(localStorage.getItem("admin"))?.id;
 
     const getAuthToken = () => {

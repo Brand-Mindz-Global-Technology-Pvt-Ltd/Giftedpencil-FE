@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../../../../services/api';
 
 function CompanySettings() {
   const [companyData, setCompanyData] = useState({
@@ -18,7 +19,7 @@ function CompanySettings() {
   const [isEditing, setIsEditing] = useState(false);
   const [originalData, setOriginalData] = useState(null);
 
-    const BASE_URL = import.meta.env.VITE_API_URL;
+    const BASE_URL = API_BASE_URL;
 
   const getAdminId = () => {
     const admin = localStorage.getItem('admin');

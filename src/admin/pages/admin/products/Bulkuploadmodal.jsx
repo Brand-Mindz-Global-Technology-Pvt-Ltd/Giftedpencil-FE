@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { BulkUploadTemplate } from "./productBulkTemplate";
+import { API_BASE_URL } from "../../../../services/api";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = API_BASE_URL;
 
 export default function BulkUploadModal({ isOpen, onClose, onUpload }) {
     const [file, setFile] = useState(null);

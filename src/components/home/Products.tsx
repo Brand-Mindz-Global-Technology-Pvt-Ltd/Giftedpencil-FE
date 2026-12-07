@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Heart, Loader2, AlertCircle, ShoppingCart, Check } from 'lucide-react'
-import { getProducts } from '../../services/api'
+import { API_BASE_URL, getProducts } from '../../services/api'
 import { useCart } from '../../context/CartContext'
 import { useWishlist } from '../../context/WishlistContext'
 import { useAuth } from '../../context/AuthContext'
@@ -33,10 +33,7 @@ const getBackendImageUrl = (imagePath?: string | null): string => {
   }
 
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
-  const base =
-    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-    'http://localhost:5000'
-  return `${base}${cleanPath}`
+  return `${API_BASE_URL}${cleanPath}`
 }
 
 const Products: React.FC = () => {
@@ -136,21 +133,26 @@ const Products: React.FC = () => {
     navigate(`/product-details/${slug}`)
   }
 
-  const handleAddToCart = (e: React.MouseEvent, product: ProductItem) => {
+  const handleAddToCart = async (e: React.MouseEvent, product: ProductItem) => {
     e.stopPropagation()
-    addToCart({
-      id: product.id,
-      name: product.name,
-      title: product.name,
-      price: product.price,
-      quantity: 1,
-      image: product.image,
-      slug: product.slug,
-    })
-    setAddedProductId(product.id)
-    setTimeout(() => {
-      setAddedProductId((prev) => (prev === product.id ? null : prev))
-    }, 1800)
+    try {
+      await addToCart({
+        id: product.id,
+        name: product.name,
+        title: product.name,
+        price: product.price,
+        quantity: 1,
+        image: product.image,
+        slug: product.slug,
+      })
+      setAddedProductId(product.id)
+      setTimeout(() => {
+        setAddedProductId((prev) => (prev === product.id ? null : prev))
+      }, 1800)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to add item to cart.'
+      setApiError(msg)
+    }
   }
 
   return (

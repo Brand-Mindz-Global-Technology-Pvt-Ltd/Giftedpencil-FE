@@ -2,6 +2,7 @@ import product1 from '../assets/product/product-1.png'
 import product2 from '../assets/product/product-2.png'
 import product3 from '../assets/product/product-3.png'
 import product4 from '../assets/product/product-4.png'
+import { API_BASE_URL } from '../services/api'
 
 export const PRODUCT_IMAGE_MAP: Record<string, string> = {
   'product-1.png': product1,
@@ -34,16 +35,7 @@ export function resolveProductImage(imageFilename?: string | null): string {
   // If uploaded static file path (e.g., /uploads/products/xyz.png)
   if (imageFilename.startsWith('/uploads/') || imageFilename.startsWith('uploads/')) {
     const cleanPath = imageFilename.startsWith('/') ? imageFilename : `/${imageFilename}`
-    const envBase =
-      typeof import.meta !== 'undefined'
-        ? import.meta.env?.VITE_API_BASE_URL || import.meta.env?.VITE_API_URL
-        : ''
-    const base =
-      envBase ||
-      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-        ? 'http://localhost:5000'
-        : '')
-    return `${base}${cleanPath}`
+    return `${API_BASE_URL}${cleanPath}`
   }
 
   // Extract base filename if a path was passed

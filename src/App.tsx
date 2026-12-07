@@ -9,6 +9,7 @@ import AboutUs from './pages/AboutUs'
 import ContactUs from './pages/ContactUs'
 import Profile from './pages/Profile'
 import Payment from './pages/Payment'
+import PaymentResult from './pages/PaymentResult'
 import Address from './pages/Address'
 import Wishlist from './pages/Wishlist'
 import Login from './pages/Login'
@@ -83,6 +84,16 @@ function App() {
                   <Layout>
                     <Payment />
                   </Layout>
+                }
+              />
+              <Route
+                path="/payment-result"
+                element={
+                  <ProtectedRoute>
+                    <Layout>
+                      <PaymentResult />
+                    </Layout>
+                  </ProtectedRoute>
                 }
               />
               <Route path="/checkout" element={<Navigate to="/payment" replace />} />

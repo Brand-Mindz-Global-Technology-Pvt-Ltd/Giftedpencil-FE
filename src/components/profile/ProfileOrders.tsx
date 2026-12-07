@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Truck,
   CheckCircle,
@@ -14,7 +14,7 @@ import {
   MessageSquarePlus,
   Ban,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   ordersApi,
   reviewsApi,
@@ -40,9 +40,54 @@ function formatDate(dateStr: string): string {
   }
 }
 
+function getCustomerOrderPresentation(order: BackendOrder): {
+  status: string
+  paymentStatus: string
+} {
+  const paymentMethod = String(order.payment_method || '').trim().toUpperCase()
+  const paymentStatus = String(order.payment_status || '').trim().toLowerCase()
+  const orderStatus = String(order.order_status || '').trim().toLowerCase()
+
+  let status = String(order.order_status || '').trim()
+  if (orderStatus === 'cancelled' || orderStatus === 'canceled') {
+    status = 'Cancelled'
+  } else if (orderStatus === 'pending') {
+    status = 'Order Received'
+  } else if (!status) {
+    status = 'Status Unavailable'
+  }
+
+  let customerPaymentStatus = 'Status unavailable'
+  if (paymentStatus === 'paid' || paymentStatus === 'captured') {
+    customerPaymentStatus = 'Paid'
+  } else if (paymentStatus === 'failed') {
+    customerPaymentStatus = 'Failed'
+  } else if (paymentStatus === 'refunded') {
+    customerPaymentStatus = 'Refunded'
+  } else if (paymentStatus === 'pending') {
+    customerPaymentStatus =
+      paymentMethod === 'COD' || paymentMethod === 'CASH_ON_DELIVERY'
+        ? 'Due on delivery'
+        : 'Awaiting confirmation'
+  } else if (paymentStatus) {
+    customerPaymentStatus = paymentStatus
+      .split(/[_\s]+/)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ')
+  }
+
+  return {
+    status,
+    paymentStatus: customerPaymentStatus
+  }
+}
+
 const ProfileOrders: React.FC = () => {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
   const [orders, setOrders] = useState<BackendOrder[]>([])
+  const visibleOrders = orders
   const [detailedOrders, setDetailedOrders] = useState<Record<string, BackendOrder>>({})
   const [eligibilityByOrderId, setEligibilityByOrderId] = useState<
     Record<string, OrderReviewEligibilityResponse>
@@ -52,6 +97,17 @@ const ProfileOrders: React.FC = () => {
   >({})
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null)
   const [loadingOrderId, setLoadingOrderId] = useState<string | null>(null)
+  const orderRowRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const autoExpandedOrderRef = useRef<string | null>(null)
+
+  const stateTargetOrderRef =
+    (location.state as { targetOrderReference?: string } | null)?.targetOrderReference || ''
+  const targetOrderParam = (
+    searchParams.get('order') ||
+    searchParams.get('order_reference') ||
+    stateTargetOrderRef ||
+    ''
+  ).trim()
 
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
@@ -125,6 +181,54 @@ const ProfileOrders: React.FC = () => {
     }
   }, [isAuthenticated, isAuthLoading])
 
+  const openOrderDetails = useCallback(
+    async (order: BackendOrder) => {
+      const orderKey = String(order.id)
+      setExpandedOrderId(orderKey)
+      setActiveComposer(null)
+      setReviewFeedback(null)
+      setLoadingOrderId(orderKey)
+
+      try {
+        const [detailRes, eligibilityRes] = await Promise.all([
+          ordersApi.getOrderDetails(orderKey).catch(() => order),
+          reviewsApi.getOrderEligibility(orderKey).catch(() => null),
+        ])
+        setDetailedOrders((prev) => ({ ...prev, [orderKey]: detailRes }))
+        if (eligibilityRes) {
+          setEligibilityByOrderId((prev) => ({ ...prev, [orderKey]: eligibilityRes }))
+        }
+      } finally {
+        setLoadingOrderId(null)
+      }
+    },
+    []
+  )
+
+  useEffect(() => {
+    if (isLoading || !targetOrderParam || visibleOrders.length === 0) return
+    if (autoExpandedOrderRef.current === targetOrderParam) return
+
+    const targetLower = targetOrderParam.toLowerCase()
+    const matchedOrder = visibleOrders.find(
+      (o) =>
+        String(o.order_reference || '').trim().toLowerCase() === targetLower ||
+        String(o.id) === targetOrderParam
+    )
+
+    if (!matchedOrder) return
+
+    autoExpandedOrderRef.current = targetOrderParam
+    const matchedKey = String(matchedOrder.id)
+    void openOrderDetails(matchedOrder)
+
+    const scrollTimer = window.setTimeout(() => {
+      orderRowRefs.current[matchedKey]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 120)
+
+    return () => window.clearTimeout(scrollTimer)
+  }, [isLoading, targetOrderParam, visibleOrders, openOrderDetails])
+
   const handleToggleOrderDetails = async (order: BackendOrder) => {
     const orderKey = String(order.id)
     if (expandedOrderId === orderKey) {
@@ -134,23 +238,7 @@ const ProfileOrders: React.FC = () => {
       return
     }
 
-    setExpandedOrderId(orderKey)
-    setActiveComposer(null)
-    setReviewFeedback(null)
-    setLoadingOrderId(orderKey)
-
-    try {
-      const [detailRes, eligibilityRes] = await Promise.all([
-        ordersApi.getOrderDetails(orderKey).catch(() => order),
-        reviewsApi.getOrderEligibility(orderKey).catch(() => null),
-      ])
-      setDetailedOrders((prev) => ({ ...prev, [orderKey]: detailRes }))
-      if (eligibilityRes) {
-        setEligibilityByOrderId((prev) => ({ ...prev, [orderKey]: eligibilityRes }))
-      }
-    } finally {
-      setLoadingOrderId(null)
-    }
+    await openOrderDetails(order)
   }
 
   const handleViewInvoice = async (order: BackendOrder) => {
@@ -242,7 +330,7 @@ const ProfileOrders: React.FC = () => {
     const s = status.toLowerCase()
     if (s === 'delivered') return <CheckCircle size={14} />
     if (s === 'dispatched' || s === 'in transit' || s === 'shipped') return <Truck size={14} />
-    if (s === 'cancelled') return <XCircle size={14} />
+    if (s === 'cancelled' || s === 'payment failed') return <XCircle size={14} />
     return <Clock size={14} />
   }
 
@@ -267,7 +355,7 @@ const ProfileOrders: React.FC = () => {
     return (
       <span className="profile-order-review-status is-pending">
         <Clock size={13} />
-        <span>Review Pending Approval</span>
+        <span>Awaiting Review Approval</span>
       </span>
     )
   }
@@ -316,7 +404,7 @@ const ProfileOrders: React.FC = () => {
           <AlertCircle size={20} color="#DC2626" />
           <span>{error}</span>
         </div>
-      ) : orders.length === 0 ? (
+      ) : visibleOrders.length === 0 ? (
         <div
           style={{
             padding: '60px 20px',
@@ -374,13 +462,14 @@ const ProfileOrders: React.FC = () => {
           )}
 
           <div className="profile-orders-list">
-            {orders.map((order) => {
+            {visibleOrders.map((order) => {
               const orderKey = String(order.id)
               const activeOrder = detailedOrders[orderKey] || order
               const isExpanded = expandedOrderId === orderKey
               const isLoadingDetails = loadingOrderId === orderKey
               const isDownloading = downloadingOrderId === orderKey
-              const status = activeOrder.order_status || 'Pending'
+              const presentation = getCustomerOrderPresentation(activeOrder)
+              const { status } = presentation
               const isDelivered = status.trim().toLowerCase() === 'delivered'
               const ref = activeOrder.order_reference || orderKey
               const items = Array.isArray(activeOrder.items) ? activeOrder.items : []
@@ -389,7 +478,13 @@ const ProfileOrders: React.FC = () => {
               const eligibility = eligibilityByOrderId[orderKey]
 
               return (
-                <div key={orderKey} className="profile-order-item reveal-on-scroll">
+                <div
+                  key={orderKey}
+                  ref={(el) => {
+                    orderRowRefs.current[orderKey] = el
+                  }}
+                  className="profile-order-item reveal-on-scroll"
+                >
                   <div className="profile-order-top-bar">
                     <div className="profile-order-meta">
                       <span className="profile-order-number">Order #{ref}</span>
@@ -427,6 +522,12 @@ const ProfileOrders: React.FC = () => {
                       <div className="profile-order-price-qty">
                         <span className="profile-order-price">
                           ₹{Number(activeOrder.total_price || 0).toLocaleString('en-IN')}
+                        </span>
+                        <span
+                          className="profile-order-item-edition"
+                          style={{ marginLeft: '10px', fontSize: '12.5px' }}
+                        >
+                          Payment: {presentation.paymentStatus}
                         </span>
                       </div>
                     </div>
@@ -602,7 +703,7 @@ const ProfileOrders: React.FC = () => {
 
                                       <div className="profile-order-review-form-footer">
                                         <span className="profile-order-review-char-count">
-                                          {reviewText.trim().length}/2000 • Pending admin approval
+                                          {reviewText.trim().length}/2000 • Awaiting admin approval
                                           after submit
                                         </span>
                                         <div className="profile-order-review-form-btns">

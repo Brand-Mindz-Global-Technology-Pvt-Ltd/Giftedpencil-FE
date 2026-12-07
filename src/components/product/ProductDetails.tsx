@@ -113,7 +113,7 @@ const ProductDetailsContent = ({
 
   const isWishlisted = product ? isInWishlist(product.slug || product.id) : false
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!product) return
 
     if (onAddToCart) {
@@ -122,22 +122,28 @@ const ProductDetailsContent = ({
       return
     }
 
-    addToCart({
-      id: product.id,
-      name: product.name,
-      subtitle: product.subtitle || 'Make Every Page Meaningful',
-      price: product.price,
-      quantity,
-      image: galleryImages[0] || '',
-      slug: product.slug,
-    })
-    setActionMessage(
-      `Added ${quantity} ${quantity === 1 ? 'copy' : 'copies'} of "${product.name}" to your cart!`
-    )
-    setTimeout(() => setActionMessage(''), 3500)
+    try {
+      await addToCart({
+        id: product.id,
+        name: product.name,
+        subtitle: product.subtitle || 'Make Every Page Meaningful',
+        price: product.price,
+        quantity,
+        image: galleryImages[0] || '',
+        slug: product.slug,
+      })
+      setActionMessage(
+        `Added ${quantity} ${quantity === 1 ? 'copy' : 'copies'} of "${product.name}" to your cart!`
+      )
+      setTimeout(() => setActionMessage(''), 3500)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to add item to cart.'
+      setActionMessage(msg)
+      setTimeout(() => setActionMessage(''), 4500)
+    }
   }
 
-  const handleBuyNow = () => {
+  const handleBuyNow = async () => {
     if (!product) return
 
     if (onBuyNow) {
@@ -146,16 +152,22 @@ const ProductDetailsContent = ({
       return
     }
 
-    addToCart({
-      id: product.id,
-      name: product.name,
-      subtitle: product.subtitle || 'Make Every Page Meaningful',
-      price: product.price,
-      quantity,
-      image: galleryImages[0] || '',
-      slug: product.slug,
-    })
-    navigate('/cart')
+    try {
+      await addToCart({
+        id: product.id,
+        name: product.name,
+        subtitle: product.subtitle || 'Make Every Page Meaningful',
+        price: product.price,
+        quantity,
+        image: galleryImages[0] || '',
+        slug: product.slug,
+      })
+      navigate('/cart')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to add item to cart.'
+      setActionMessage(msg)
+      setTimeout(() => setActionMessage(''), 4500)
+    }
   }
 
   const handleToggleWishlist = () => {
