@@ -8,22 +8,38 @@ import PaymentOrderSummary from '../components/payment/PaymentOrderSummary'
 import PaymentSecurityTrust from '../components/payment/PaymentSecurityTrust'
 import PaymentTrustBar from '../components/payment/PaymentTrustBar'
 import { useCart } from '../context/CartContext'
-import { payuApi, type CheckoutOrderPayload } from '../services/api'
+import { useAuth } from '../context/AuthContext'
+import { addressApi, payuApi, type BackendAddress, type CheckoutOrderPayload } from '../services/api'
 import type { DeliveryAddress } from '../types/address'
+
+function mapBackendToDeliveryAddress(a: BackendAddress): DeliveryAddress {
+  return {
+    id: String(a.id),
+    name: a.customer_name || a.name || 'Customer',
+    phone: a.phone || '',
+    email: a.email || undefined,
+    tag: (a.tag as 'Home' | 'Work' | 'Other') || 'Home',
+    addressLine:
+      a.addressLine ||
+      `${a.house_details || a.street || ''}, ${a.street_area || a.colony || ''}, ${a.city || ''}, ${a.state || ''} – ${a.pincode || ''}`,
+    isDefault: Boolean(a.is_default !== undefined ? a.is_default : a.isDefault),
+    house_details: a.house_details || a.street || '',
+    street_area: a.street_area || a.colony || '',
+    city: a.city || '',
+    state: a.state || '',
+    pincode: a.pincode || '',
+  }
+}
 
 const Payment: React.FC = () => {
   const location = useLocation()
   const { items, total } = useCart()
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
 
   const [isPlacingOrder, setIsPlacingOrder] = useState<boolean>(false)
   const isSubmittingRef = useRef<boolean>(false)
   const [orderError, setOrderError] = useState<string | null>(null)
-
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [])
-
-  const resolvedAddress = ((): DeliveryAddress | null => {
+  const [resolvedAddress, setResolvedAddress] = useState<DeliveryAddress | null>(() => {
     const stateAddr = (location.state as { selectedAddress?: DeliveryAddress } | null)?.selectedAddress
     if (stateAddr?.name && stateAddr?.addressLine) {
       return stateAddr
@@ -40,7 +56,53 @@ const Payment: React.FC = () => {
       // ignore
     }
     return null
-  })()
+  })
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+
+  useEffect(() => {
+    const stateAddr = (location.state as { selectedAddress?: DeliveryAddress } | null)?.selectedAddress
+    if (stateAddr?.name && stateAddr?.addressLine) {
+      setResolvedAddress(stateAddr)
+      try {
+        sessionStorage.setItem('tgp_selected_address', JSON.stringify(stateAddr))
+      } catch {
+        // ignore
+      }
+      return
+    }
+
+    if (resolvedAddress || isAuthLoading || !isAuthenticated) {
+      return
+    }
+
+    let ignore = false
+    const loadDefaultAddress = async () => {
+      try {
+        const serverAddresses = await addressApi.getAddresses()
+        if (ignore || serverAddresses.length === 0) return
+        const mapped = serverAddresses.map(mapBackendToDeliveryAddress)
+        const target = mapped.find((a) => a.isDefault) || mapped[0]
+        if (target) {
+          setResolvedAddress(target)
+          try {
+            sessionStorage.setItem('tgp_selected_address', JSON.stringify(target))
+          } catch {
+            // ignore
+          }
+        }
+      } catch {
+        // keep resolvedAddress null so user sees prompt to select/add address
+      }
+    }
+
+    loadDefaultAddress()
+    return () => {
+      ignore = true
+    }
+  }, [location.state, resolvedAddress, isAuthenticated, isAuthLoading])
 
   const handlePayNow = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -171,7 +233,7 @@ const Payment: React.FC = () => {
                     </p>
                   </div>
 
-                  <PaymentBillingAddress />
+                  <PaymentBillingAddress selectedAddress={resolvedAddress} />
                 </div>
               </div>
 

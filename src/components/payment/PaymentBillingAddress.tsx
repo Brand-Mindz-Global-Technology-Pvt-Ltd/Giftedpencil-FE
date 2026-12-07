@@ -3,16 +3,34 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { MapPin, Check } from 'lucide-react'
 import type { DeliveryAddress } from '../../types/address'
 
-const PaymentBillingAddress: React.FC = () => {
+interface PaymentBillingAddressProps {
+  selectedAddress?: DeliveryAddress | null
+}
+
+const PaymentBillingAddress: React.FC<PaymentBillingAddressProps> = ({ selectedAddress }) => {
   const location = useLocation()
   const navigate = useNavigate()
   const [sameAsShipping, setSameAsShipping] = useState(true)
 
-  // 1. Check router navigation state
+  // 1. Prefer resolved address passed from Payment.tsx when provided
+  // 2. Otherwise check router navigation state and sessionStorage
   const stateAddr = (location.state as { selectedAddress?: DeliveryAddress } | null)?.selectedAddress
 
-  // 2. Resolve address with fallback to sessionStorage and default
   const address = (() => {
+    if (selectedAddress !== undefined) {
+      if (selectedAddress?.name && selectedAddress?.addressLine) {
+        return {
+          name: selectedAddress.name,
+          addressLine: selectedAddress.addressLine,
+        }
+      }
+      return {
+        name: 'No delivery address selected',
+        addressLine: 'Please select or add a delivery address before proceeding to payment.',
+        missing: true,
+      }
+    }
+
     if (stateAddr?.name && stateAddr?.addressLine) {
       return {
         name: stateAddr.name,
