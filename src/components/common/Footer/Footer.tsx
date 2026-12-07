@@ -191,14 +191,7 @@ const Footer = () => {
       <div className="footer-bottom-bar">
         <p className="copyright-text">
           Copyright &copy; 2026 The Gifted Pencil All rights reserved. Made with ❤️ by{' '}
-          <a
-            href="https://brandmindz.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '2px' }}
-          >
-            Brand Mindz
-          </a>
+          <span style={{ fontWeight: 700 }}>Brand Mindz</span>
         </p>
       </div>
     </footer>

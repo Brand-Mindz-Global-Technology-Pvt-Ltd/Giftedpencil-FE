@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Gem, Heart, Star } from 'lucide-react'
 import girlJournalImg from '../../assets/Home/girl-image.png'
 
@@ -34,9 +35,9 @@ const AboutStory = () => {
             At The Gifted Pencil, we believe that everyone has a story worth telling.
           </p>
 
-          <a href="#" className="about-story-btn" onClick={(e) => e.preventDefault()}>
+          <Link to="/about" className="about-story-btn">
             Know More &rarr;
-          </a>
+          </Link>
         </div>
 
         {/* Right: Three Key Highlight Items */}

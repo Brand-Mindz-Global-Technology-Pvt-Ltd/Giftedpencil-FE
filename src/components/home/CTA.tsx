@@ -1,4 +1,5 @@
 import React from 'react'
+import { useNavigate } from 'react-router-dom'
 import ctaImage from '../../assets/Home/cta.png'
 
 interface CTAProps {
@@ -20,15 +21,14 @@ const CTA: React.FC<CTAProps> = ({
   imageAlt = 'The Gifted Pencil journal with heart',
   className = '',
 }) => {
+  const navigate = useNavigate()
+
   const handleAction = () => {
     if (onButtonClick) {
       onButtonClick()
       return
     }
-    const productsSection = document.querySelector('.products-section')
-    if (productsSection) {
-      productsSection.scrollIntoView({ behavior: 'smooth' })
-    }
+    navigate('/shop')
   }
 
   return (
