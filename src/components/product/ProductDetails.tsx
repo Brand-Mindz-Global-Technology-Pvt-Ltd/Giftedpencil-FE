@@ -116,6 +116,16 @@ const ProductDetailsContent = ({
   const handleAddToCart = async () => {
     if (!product) return
 
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: {
+          from: `/product-details/${product.slug || product.id}`,
+          message: 'Please login to add products to your cart.',
+        },
+      })
+      return
+    }
+
     if (onAddToCart) {
       onAddToCart(quantity)
       setActionMessage('')
@@ -145,6 +155,16 @@ const ProductDetailsContent = ({
 
   const handleBuyNow = async () => {
     if (!product) return
+
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: {
+          from: `/product-details/${product.slug || product.id}`,
+          message: 'Please login to add products to your cart.',
+        },
+      })
+      return
+    }
 
     if (onBuyNow) {
       onBuyNow(quantity)

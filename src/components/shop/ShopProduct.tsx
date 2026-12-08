@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { ShoppingCart, Check, SlidersHorizontal, ChevronDown, X, Loader2, AlertCircle } from 'lucide-react'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
+import { ShoppingCart, Check, SlidersHorizontal, ChevronDown, X, Loader2, AlertCircle, Heart } from 'lucide-react'
 import { useCart } from '../../context/CartContext'
+import { useWishlist } from '../../context/WishlistContext'
+import { useAuth } from '../../context/AuthContext'
 import { productsApi, type ProductData } from '../../services/api'
 import { resolveProductImage } from '../../utils/productImages'
 
@@ -23,6 +25,9 @@ const ShopProduct = () => {
   const searchQuery = searchParams.get('search') || searchParams.get('q') || ''
 
   const { addToCart } = useCart()
+  const { isAuthenticated } = useAuth()
+  const { isInWishlist, toggleWishlist } = useWishlist()
+  const navigate = useNavigate()
   const [products, setProducts] = useState<ShopProductItem[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -31,6 +36,11 @@ const ShopProduct = () => {
   const [addedProductId, setAddedProductId] = useState<number | null>(null)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState<number>(1)
+  const [isFilterOpen, setIsFilterOpen] = useState<boolean>(true)
+  const [isPriceRangeOpen, setIsPriceRangeOpen] = useState<boolean>(true)
+  const [isAvailabilityOpen, setIsAvailabilityOpen] = useState<boolean>(true)
+  const [showInStock, setShowInStock] = useState<boolean>(false)
+  const [showOutOfStock, setShowOutOfStock] = useState<boolean>(false)
 
   const [reloadKey, setReloadKey] = useState<number>(0)
   const handleRetry = () => {
@@ -73,9 +83,15 @@ const ShopProduct = () => {
     }
   }, [reloadKey])
 
-  // Filter products by price range and search query
+  // Filter products by price range, availability, and search query
   const filteredProducts = useMemo(() => {
     let list = products.filter((p) => p.price <= maxPrice)
+
+    if (showInStock || showOutOfStock) {
+      list = list.filter(
+        (p) => (showInStock && p.inStock !== false) || (showOutOfStock && p.inStock === false)
+      )
+    }
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim()
@@ -96,7 +112,7 @@ const ShopProduct = () => {
       return [...list].sort((a, b) => a.name.localeCompare(b.name))
     }
     return list
-  }, [products, maxPrice, sortBy, searchQuery])
+  }, [products, maxPrice, showInStock, showOutOfStock, sortBy, searchQuery])
 
   // Pagination calculation
   const totalItems = filteredProducts.length
@@ -104,7 +120,33 @@ const ShopProduct = () => {
   const startIndex = (currentPage - 1) * PAGE_SIZE
   const paginatedProducts = filteredProducts.slice(startIndex, startIndex + PAGE_SIZE)
 
+  const handleToggleWishlist = (e: React.MouseEvent, product: ShopProductItem) => {
+    e.stopPropagation()
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: '/shop' } })
+      return
+    }
+    toggleWishlist({
+      id: product.id,
+      title: product.name,
+      description: product.subtitle || '',
+      price: product.price,
+      image: product.image,
+      slug: product.slug,
+    })
+  }
+
   const handleAddToCart = async (productId: number) => {
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: {
+          from: '/shop',
+          message: 'Please login to add products to your cart.',
+        },
+      })
+      return
+    }
+
     const product = products.find((p) => p.id === productId)
     if (!product) return
 
@@ -148,50 +190,170 @@ const ShopProduct = () => {
 
   const handleResetFilter = () => {
     setMaxPrice(3000)
+    setShowInStock(false)
+    setShowOutOfStock(false)
     handleClearSearch()
   }
 
   return (
     <section className="shop-product-section" aria-label="Our Available Products">
       <div className="shop-product-container">
-        <div className="shop-main-layout">
+        {/* Catalog Toolbar */}
+        <div className="shop-catalog-toolbar">
+          <div className="shop-toolbar-left">
+            {!isFilterOpen && (
+              <button
+                type="button"
+                className="shop-filter-reopen-btn"
+                onClick={() => setIsFilterOpen(true)}
+                aria-expanded={false}
+              >
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                <span>Filters</span>
+              </button>
+            )}
+            <div className="shop-product-count">
+            {isLoading ? (
+              <span>Loading products...</span>
+            ) : totalItems === 0 ? (
+              <span>Showing 0 products</span>
+            ) : totalItems === 1 ? (
+              <span>Showing 1 of 1 product</span>
+            ) : (
+              <span>
+                Showing {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, totalItems)} of {totalItems} products
+              </span>
+            )}
+            </div>
+          </div>
+
+          <div className="shop-sort-wrap">
+            <label htmlFor="shop-sort-select" className="shop-sort-label">
+              Sort by:
+            </label>
+            <div className="shop-select-wrapper">
+              <select
+                id="shop-sort-select"
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value)
+                  setCurrentPage(1)
+                }}
+                className="shop-sort-select"
+                disabled={isLoading}
+              >
+                <option value="popular">Popular</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="name">Name: A to Z</option>
+              </select>
+              <ChevronDown size={14} className="shop-select-arrow" aria-hidden="true" />
+            </div>
+          </div>
+        </div>
+
+        <div className={`shop-main-layout${isFilterOpen ? '' : ' filters-closed'}`}>
           {/* Left Sidebar: Filter Section */}
-          <aside className="shop-sidebar" aria-label="Product Filters">
-            <div className="shop-filter-panel">
-              <div className="shop-filter-header">
+          {isFilterOpen && (
+            <aside className="shop-sidebar" aria-label="Product Filters">
+              <div className="shop-filter-panel">
+              <button
+                type="button"
+                className={`shop-filter-header${isFilterOpen ? ' is-open' : ''}`}
+                onClick={() => setIsFilterOpen((prev) => !prev)}
+                aria-expanded={isFilterOpen}
+              >
                 <h2 className="shop-filter-heading">Filters</h2>
                 <SlidersHorizontal size={18} className="shop-filter-icon" aria-hidden="true" />
-              </div>
+              </button>
 
               {/* Price Range Filter (Single required filter) */}
-              <div className="shop-filter-group">
-                <div className="shop-filter-title-row">
-                  <span className="shop-filter-title">Price Range</span>
-                  <ChevronDown size={16} className="shop-filter-chevron" aria-hidden="true" />
-                </div>
+              <div className={`shop-filter-body${isFilterOpen ? ' is-open' : ''}`}>
+                <div className="shop-filter-group">
+                  <button
+                    type="button"
+                    className="shop-filter-title-row"
+                    onClick={() => setIsPriceRangeOpen((prev) => !prev)}
+                    aria-expanded={isPriceRangeOpen}
+                  >
+                    <span className="shop-filter-title">Price Range</span>
+                    <ChevronDown
+                      size={16}
+                      className={`shop-filter-chevron${isPriceRangeOpen ? '' : ' is-collapsed'}`}
+                      aria-hidden="true"
+                    />
+                  </button>
 
-                <div className="shop-price-slider-wrap">
-                  <input
-                    type="range"
-                    min="100"
-                    max="3000"
-                    step="50"
-                    value={maxPrice}
-                    onChange={(e) => {
-                      setMaxPrice(Number(e.target.value))
-                      setCurrentPage(1)
-                    }}
-                    className="shop-price-slider"
-                    aria-label="Filter products by maximum price"
-                  />
-                  <div className="shop-price-range-text">
-                    <span>₹100</span>
-                    <span className="shop-price-sep">–</span>
-                    <span className="shop-price-current">₹{maxPrice.toLocaleString()}</span>
+                  <div className={`shop-price-collapse${isPriceRangeOpen ? ' is-open' : ''}`}>
+                    <div className="shop-price-slider-wrap">
+                      <input
+                        type="range"
+                        min="100"
+                        max="3000"
+                        step="50"
+                        value={maxPrice}
+                        onChange={(e) => {
+                          setMaxPrice(Number(e.target.value))
+                          setCurrentPage(1)
+                        }}
+                        className="shop-price-slider"
+                        aria-label="Filter products by maximum price"
+                      />
+                      <div className="shop-price-range-text">
+                        <span>₹100</span>
+                        <span className="shop-price-sep">–</span>
+                        <span className="shop-price-current">₹{maxPrice.toLocaleString()}</span>
+                      </div>
+                    </div>
+
                   </div>
                 </div>
 
-                {maxPrice < 3000 && (
+                {/* Availability Filter */}
+                <div className="shop-filter-group shop-filter-divider">
+                  <button
+                    type="button"
+                    className="shop-filter-title-row"
+                    onClick={() => setIsAvailabilityOpen((prev) => !prev)}
+                    aria-expanded={isAvailabilityOpen}
+                  >
+                    <span className="shop-filter-title">Availability</span>
+                    <ChevronDown
+                      size={16}
+                      className={`shop-filter-chevron${isAvailabilityOpen ? '' : ' is-collapsed'}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  <div className={`shop-price-collapse${isAvailabilityOpen ? ' is-open' : ''}`}>
+                    <div className="shop-availability-options">
+                      <label className="shop-availability-option">
+                        <input
+                          type="checkbox"
+                          checked={showInStock}
+                          onChange={(e) => {
+                            setShowInStock(e.target.checked)
+                            setCurrentPage(1)
+                          }}
+                        />
+                        <span>In Stock</span>
+                      </label>
+                      <label className="shop-availability-option">
+                        <input
+                          type="checkbox"
+                          checked={showOutOfStock}
+                          onChange={(e) => {
+                            setShowOutOfStock(e.target.checked)
+                            setCurrentPage(1)
+                          }}
+                        />
+                        <span>Out of Stock</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {(maxPrice < 3000 || showInStock || showOutOfStock) && (
                   <button
                     type="button"
                     onClick={handleResetFilter}
@@ -201,52 +363,12 @@ const ShopProduct = () => {
                   </button>
                 )}
               </div>
-            </div>
-          </aside>
+              </div>
+            </aside>
+          )}
 
           {/* Right Main Area: Dynamic Grid & Header */}
           <main className="shop-catalog-area">
-            {/* Catalog Toolbar */}
-            <div className="shop-catalog-toolbar">
-              <div className="shop-product-count">
-                {isLoading ? (
-                  <span>Loading products...</span>
-                ) : totalItems === 0 ? (
-                  <span>Showing 0 products</span>
-                ) : totalItems === 1 ? (
-                  <span>Showing 1 of 1 product</span>
-                ) : (
-                  <span>
-                    Showing {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, totalItems)} of {totalItems} products
-                  </span>
-                )}
-              </div>
-
-              <div className="shop-sort-wrap">
-                <label htmlFor="shop-sort-select" className="shop-sort-label">
-                  Sort by:
-                </label>
-                <div className="shop-select-wrapper">
-                  <select
-                    id="shop-sort-select"
-                    value={sortBy}
-                    onChange={(e) => {
-                      setSortBy(e.target.value)
-                      setCurrentPage(1)
-                    }}
-                    className="shop-sort-select"
-                    disabled={isLoading}
-                  >
-                    <option value="popular">Popular</option>
-                    <option value="price-asc">Price: Low to High</option>
-                    <option value="price-desc">Price: High to Low</option>
-                    <option value="name">Name: A to Z</option>
-                  </select>
-                  <ChevronDown size={14} className="shop-select-arrow" aria-hidden="true" />
-                </div>
-              </div>
-            </div>
-
             {/* Search Query Feedback Banner */}
             {searchQuery && (
               <div
@@ -352,6 +474,23 @@ const ShopProduct = () => {
                         {product.badge && (
                           <span className="shop-item-badge">{product.badge}</span>
                         )}
+
+                        <button
+                          type="button"
+                          className={`product-wishlist-btn ${isInWishlist(product.id) ? 'active' : ''}`}
+                          onClick={(e) => handleToggleWishlist(e, product)}
+                          aria-label={
+                            isInWishlist(product.id)
+                              ? `Remove ${product.name} from wishlist`
+                              : `Add ${product.name} to wishlist`
+                          }
+                        >
+                          <Heart
+                            size={17}
+                            strokeWidth={1.8}
+                            fill={isInWishlist(product.id) ? '#7E3540' : 'none'}
+                          />
+                        </button>
 
                         <Link
                           to={`/product-details/${product.slug}`}

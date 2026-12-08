@@ -204,6 +204,10 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [applyCartSummary, user?.id, token])
 
   const addToCart = async (newItem: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
+    if (!token || !user) {
+      throw new Error('Please login to add products to your cart.')
+    }
+
     const qtyToAdd = newItem.quantity && newItem.quantity > 0 ? newItem.quantity : 1
     const pId = extractProductId(newItem.productId || newItem.id)
 

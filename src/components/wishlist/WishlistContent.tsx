@@ -10,9 +10,11 @@ import {
 } from 'lucide-react'
 import { useWishlist, type WishlistItem } from '../../context/WishlistContext'
 import { useCart } from '../../context/CartContext'
+import { useAuth } from '../../context/AuthContext'
 
 const WishlistContent: React.FC = () => {
   const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
   const { items, removeFromWishlist, clearWishlist } = useWishlist()
   const { addToCart } = useCart()
   const [copied, setCopied] = useState(false)
@@ -34,20 +36,33 @@ const WishlistContent: React.FC = () => {
     setTimeout(() => setCopied(false), 2500)
   }
 
-  const handleAddToCart = (item: WishlistItem) => {
-    addToCart({
-      id: item.id,
-      name: item.title,
-      title: item.title,
-      price: item.price,
-      image: item.image,
-      quantity: 1,
-      slug: item.slug,
-    })
-    setAddedItemIds((prev) => ({ ...prev, [String(item.id)]: true }))
-    setTimeout(() => {
-      setAddedItemIds((prev) => ({ ...prev, [String(item.id)]: false }))
-    }, 2000)
+  const handleAddToCart = async (item: WishlistItem) => {
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: {
+          from: '/wishlist',
+          message: 'Please login to add products to your cart.',
+        },
+      })
+      return
+    }
+    try {
+      await addToCart({
+        id: item.id,
+        name: item.title,
+        title: item.title,
+        price: item.price,
+        image: item.image,
+        quantity: 1,
+        slug: item.slug,
+      })
+      setAddedItemIds((prev) => ({ ...prev, [String(item.id)]: true }))
+      setTimeout(() => {
+        setAddedItemIds((prev) => ({ ...prev, [String(item.id)]: false }))
+      }, 2000)
+    } catch {
+      // handled in CartContext
+    }
   }
 
   return (
@@ -201,7 +216,7 @@ const WishlistContent: React.FC = () => {
             Explore our thoughtfully curated collection to get inspired.
           </p>
           <Link to="/shop" className="wishlist-empty-cta-btn">
-            Explore Journals &rarr;
+            Shop Now
           </Link>
         </div>
       )}

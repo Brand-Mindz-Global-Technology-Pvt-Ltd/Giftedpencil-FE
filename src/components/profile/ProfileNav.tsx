@@ -12,15 +12,20 @@ interface ProfileNavProps {
   activeTab: ProfileTabType
   onSelectTab: (tab: ProfileTabType) => void
   onLogout: () => void
+  canChangePassword?: boolean
 }
 
 const ProfileNav: React.FC<ProfileNavProps> = ({
   activeTab,
   onSelectTab,
   onLogout,
+  canChangePassword = true,
 }) => {
   return (
-    <nav className="profile-action-cards-grid" aria-label="Account navigation options">
+    <nav
+      className={`profile-action-cards-grid${canChangePassword ? '' : ' profile-action-cards-grid-three'}`}
+      aria-label="Account navigation options"
+    >
       {/* 1. My Orders */}
       <button
         type="button"
@@ -57,23 +62,25 @@ const ProfileNav: React.FC<ProfileNavProps> = ({
         </div>
       </button>
 
-      {/* 3. Change Password */}
-      <button
-        type="button"
-        className={`profile-action-nav-card ${activeTab === 'password' ? 'active' : ''}`}
-        onClick={() => onSelectTab('password')}
-        aria-label="Change Password"
-      >
-        <div className="profile-action-card-left">
-          <div className="profile-action-icon-wrap" aria-hidden="true">
-            <Lock size={22} strokeWidth={1.8} />
+      {/* 3. Change Password (hidden for Google-only accounts) */}
+      {canChangePassword && (
+        <button
+          type="button"
+          className={`profile-action-nav-card ${activeTab === 'password' ? 'active' : ''}`}
+          onClick={() => onSelectTab('password')}
+          aria-label="Change Password"
+        >
+          <div className="profile-action-card-left">
+            <div className="profile-action-icon-wrap" aria-hidden="true">
+              <Lock size={22} strokeWidth={1.8} />
+            </div>
+            <span className="profile-action-card-label">Change Password</span>
           </div>
-          <span className="profile-action-card-label">Change Password</span>
-        </div>
-        <div className="profile-action-chevron" aria-hidden="true">
-          <ChevronRight size={18} strokeWidth={2.2} />
-        </div>
-      </button>
+          <div className="profile-action-chevron" aria-hidden="true">
+            <ChevronRight size={18} strokeWidth={2.2} />
+          </div>
+        </button>
+      )}
 
       {/* 4. Logout */}
       <button

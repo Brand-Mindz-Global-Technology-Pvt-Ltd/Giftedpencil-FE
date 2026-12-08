@@ -314,6 +314,7 @@ export interface SafeUser {
     favorite_categories?: string[]
   }
   account_status?: 'active' | 'inactive' | 'suspended'
+  auth_provider?: 'local' | 'google'
   created_at?: string
   updated_at?: string
 }

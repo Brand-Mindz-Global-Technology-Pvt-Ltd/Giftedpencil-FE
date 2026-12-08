@@ -135,6 +135,15 @@ const Products: React.FC = () => {
 
   const handleAddToCart = async (e: React.MouseEvent, product: ProductItem) => {
     e.stopPropagation()
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: {
+          from: '/',
+          message: 'Please login to add products to your cart.',
+        },
+      })
+      return
+    }
     try {
       await addToCart({
         id: product.id,

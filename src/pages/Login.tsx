@@ -20,7 +20,10 @@ const Login: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error'
     text: string
-  } | null>(null)
+  } | null>(() => {
+    const redirectMsg = (location.state as { message?: string } | null)?.message
+    return redirectMsg ? { type: 'error', text: redirectMsg } : null
+  })
 
   const validate = () => {
     const newErrors: { email?: string; password?: string } = {}

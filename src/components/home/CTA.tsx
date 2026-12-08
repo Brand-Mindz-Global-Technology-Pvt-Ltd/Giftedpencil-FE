@@ -49,7 +49,11 @@ const CTA: React.FC<CTAProps> = ({
         </div>
 
         {/* Right Side Journal Image */}
-        <div className="cta-image-wrapper reveal-scale" data-parallax-speed="-0.12">
+        <div
+          className="cta-image-wrapper reveal-scale"
+          data-parallax-speed="-0.12"
+          data-parallax-max="16"
+        >
           <img
             src={imageSrc}
             alt={imageAlt}

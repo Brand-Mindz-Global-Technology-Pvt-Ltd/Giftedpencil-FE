@@ -1,5 +1,5 @@
 import React from 'react'
-import heroBannerImg from '../../assets/Home/Hero-banner.png'
+import aboutBannerImg from '../../assets/about us/banner.jpeg'
 
 const AboutHero: React.FC = () => {
   const scrollToStory = () => {
@@ -16,7 +16,7 @@ const AboutHero: React.FC = () => {
     >
       <div
         className="parallax-bg-layer"
-        style={{ backgroundImage: `url(${heroBannerImg})` }}
+        style={{ backgroundImage: `url(${aboutBannerImg})` }}
         data-parallax-speed="-0.22"
         aria-hidden="true"
       />

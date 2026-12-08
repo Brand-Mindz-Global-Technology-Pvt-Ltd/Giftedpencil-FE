@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Search, Menu, X, ShoppingCart, User, Heart, Home, ShoppingBag, BookOpen, Mail } from 'lucide-react'
+import { Search, Menu, X, ShoppingCart, User, Heart, Home, ShoppingBag, BookOpen, Mail, Loader2 } from 'lucide-react'
 import { useCart } from '../../../context/CartContext'
 import { useWishlist } from '../../../context/WishlistContext'
+import { productsApi, type ProductData } from '../../../services/api'
+import { resolveProductImage } from '../../../utils/productImages'
 import logoImg from '../../../assets/Logo.jpg'
 
 type NavSection = 'home' | 'shop' | 'about' | 'contact' | null
@@ -21,6 +23,10 @@ const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState<ProductData[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [searchError, setSearchError] = useState<string | null>(null)
+  const searchContainerRef = useRef<HTMLDivElement>(null)
 
   // Active navigation section depends ONLY on current page route, never on scroll position
   const activeSection: NavSection = isHome
@@ -52,6 +58,65 @@ const Header = () => {
   const closeMobileMenu = () => {
     setIsMobileMenuOpen(false)
   }
+
+  // Debounced product search
+  useEffect(() => {
+    const trimmed = searchQuery.trim()
+    if (!isSearchOpen || !trimmed) {
+      return
+    }
+
+    let ignore = false
+
+    const timer = window.setTimeout(async () => {
+      setIsSearching(true)
+      setSearchError(null)
+      try {
+        const res = await productsApi.getProducts({ search: trimmed, limit: 8 })
+        if (!ignore) {
+          setSearchResults(res.products || [])
+        }
+      } catch (err) {
+        if (!ignore) {
+          setSearchResults([])
+          setSearchError(err instanceof Error ? err.message : 'Failed to search products')
+        }
+      } finally {
+        if (!ignore) {
+          setIsSearching(false)
+        }
+      }
+    }, 300)
+
+    return () => {
+      ignore = true
+      window.clearTimeout(timer)
+    }
+  }, [searchQuery, isSearchOpen])
+
+  // Close search dropdown on outside click or Escape
+  useEffect(() => {
+    if (!isSearchOpen) return
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setIsSearchOpen(false)
+      }
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsSearchOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isSearchOpen])
 
   // Update sliding indicator position and width using requestAnimationFrame
   useEffect(() => {
@@ -240,13 +305,16 @@ const Header = () => {
 
         {/* Right Side: Action Icons (Search) */}
         <div className="header-right">
-          <div className="search-container">
+          <div className="search-container" ref={searchContainerRef}>
             {isSearchOpen ? (
               <form
                 className="header-search-form"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (searchQuery.trim()) {
+                  if (searchResults.length > 0) {
+                    navigate(`/product-details/${searchResults[0].slug}`)
+                    setIsSearchOpen(false)
+                  } else if (searchQuery.trim()) {
                     navigate(`/shop?search=${encodeURIComponent(searchQuery.trim())}`)
                     setIsSearchOpen(false)
                   }
@@ -268,6 +336,45 @@ const Header = () => {
                 >
                   <X size={16} />
                 </button>
+
+                {searchQuery.trim().length > 0 && (
+                  <div className="header-search-dropdown" role="listbox" aria-label="Search suggestions">
+                    {isSearching ? (
+                      <div className="header-search-status">
+                        <Loader2 size={16} className="animate-spin" style={{ animation: 'spin 1s linear infinite' }} />
+                        <span>Searching...</span>
+                      </div>
+                    ) : searchError ? (
+                      <div className="header-search-status header-search-error">{searchError}</div>
+                    ) : searchResults.length === 0 ? (
+                      <div className="header-search-status">No products found</div>
+                    ) : (
+                      searchResults.map((product) => (
+                        <button
+                          key={product.id}
+                          type="button"
+                          className="header-search-item"
+                          onClick={() => {
+                            navigate(`/product-details/${product.slug}`)
+                            setIsSearchOpen(false)
+                          }}
+                        >
+                          <img
+                            src={resolveProductImage(product.images?.[0])}
+                            alt={product.name}
+                            className="header-search-item-img"
+                          />
+                          <div className="header-search-item-info">
+                            <span className="header-search-item-name">{product.name}</span>
+                            <span className="header-search-item-price">
+                              ₹{Number(product.price).toLocaleString()}
+                            </span>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
               </form>
             ) : (
               <button

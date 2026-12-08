@@ -19,13 +19,24 @@ const VALID_TABS: readonly ProfileTabType[] = [
 ]
 
 const Profile: React.FC = () => {
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
+  const canChangePassword = user?.auth_provider !== 'google'
   const tabParam = searchParams.get('tab') as ProfileTabType | null
   const activeTab: ProfileTabType =
-    tabParam && VALID_TABS.includes(tabParam) ? tabParam : 'profile'
+    tabParam &&
+    VALID_TABS.includes(tabParam) &&
+    (tabParam !== 'password' || canChangePassword)
+      ? tabParam
+      : 'profile'
+
+  useEffect(() => {
+    if (tabParam === 'password' && !canChangePassword) {
+      setSearchParams({}, { replace: true })
+    }
+  }, [tabParam, canChangePassword, setSearchParams])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -68,14 +79,15 @@ const Profile: React.FC = () => {
             {activeTab === 'orders' && <ProfileOrders />}
             {activeTab === 'wishlist' && <ProfileWishlist />}
             {activeTab === 'addresses' && <ProfileAddresses />}
-            {activeTab === 'password' && <ProfilePassword />}
+            {activeTab === 'password' && canChangePassword && <ProfilePassword />}
           </div>
 
-          {/* 3. Bottom 4 Action Navigation Cards */}
+          {/* 3. Bottom Action Navigation Cards */}
           <ProfileNav
             activeTab={activeTab}
             onSelectTab={handleSelectTab}
             onLogout={handleLogout}
+            canChangePassword={canChangePassword}
           />
         </div>
       </main>

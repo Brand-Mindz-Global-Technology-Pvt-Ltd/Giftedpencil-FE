@@ -35,6 +35,14 @@ const AboutStory = () => {
             At The Gifted Pencil, we believe that everyone has a story worth telling.
           </p>
 
+          <p className="about-story-desc">
+            Every journal we create is designed to inspire creativity and self-expression.
+            <br />
+            We bring together thoughtful designs and meaningful details.
+            <br />
+            Our goal is to make every writing moment truly special.
+          </p>
+
           <Link to="/about" className="about-story-btn">
             Know More &rarr;
           </Link>

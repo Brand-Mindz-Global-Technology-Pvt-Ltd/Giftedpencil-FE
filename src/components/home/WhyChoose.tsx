@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import {
   Lightbulb,
   Heart,
@@ -55,11 +56,10 @@ const column3Benefits: BenefitItem[] = [
 ]
 
 const WhyChoose = () => {
+  const navigate = useNavigate()
+
   const handleDiscoverMore = () => {
-    const aboutSection = document.querySelector('.about-story-section')
-    if (aboutSection) {
-      aboutSection.scrollIntoView({ behavior: 'smooth' })
-    }
+    navigate('/about')
   }
 
   return (
