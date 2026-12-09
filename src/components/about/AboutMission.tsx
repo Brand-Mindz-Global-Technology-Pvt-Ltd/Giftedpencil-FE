@@ -12,8 +12,6 @@ const AboutMission: React.FC = () => {
               src={missionImg}
               alt="Stacked Gifted Pencil journals"
               className="about-capsule-img"
-              data-parallax-speed="0.10"
-              data-parallax-scale="0.03"
               loading="lazy"
             />
           </div>

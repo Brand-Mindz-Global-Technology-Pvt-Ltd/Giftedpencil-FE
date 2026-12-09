@@ -19,11 +19,11 @@ const VALID_TABS: readonly ProfileTabType[] = [
 ]
 
 const Profile: React.FC = () => {
-  const { user, logout } = useAuth()
+  const { user, isLoading, logout } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const canChangePassword = user?.auth_provider !== 'google'
+  const canChangePassword = !isLoading && user?.auth_provider === 'local'
   const tabParam = searchParams.get('tab') as ProfileTabType | null
   const activeTab: ProfileTabType =
     tabParam &&
@@ -33,10 +33,10 @@ const Profile: React.FC = () => {
       : 'profile'
 
   useEffect(() => {
-    if (tabParam === 'password' && !canChangePassword) {
+    if (!isLoading && tabParam === 'password' && !canChangePassword) {
       setSearchParams({}, { replace: true })
     }
-  }, [tabParam, canChangePassword, setSearchParams])
+  }, [isLoading, tabParam, canChangePassword, setSearchParams])
 
   useEffect(() => {
     window.scrollTo(0, 0)

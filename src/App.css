@@ -2380,7 +2380,7 @@ body {
   margin: 0 auto;
   padding: 64px 32px 48px;
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1.2fr 1.8fr;
+  grid-template-columns: 1.3fr 1fr 1.2fr 1.1fr;
   gap: 36px;
   align-items: start;
 }
@@ -11294,6 +11294,20 @@ body {
 
 .about-capsule-frame:hover .about-capsule-img {
   transform: scale(1.03);
+}
+
+/* About Us page image-only centered zoom-in reveal (no vertical movement) */
+.about-page .about-mission-image-col.reveal-scale,
+.about-page .about-story-row-image-col.reveal-scale,
+.about-page .about-different-image-col.reveal-scale {
+  transform: scale(0.90);
+  transform-origin: center center;
+}
+
+.about-page .about-mission-image-col.reveal-scale.is-revealed,
+.about-page .about-story-row-image-col.reveal-scale.is-revealed,
+.about-page .about-different-image-col.reveal-scale.is-revealed {
+  transform: scale(1);
 }
 
 /* Common Centered Section Header */

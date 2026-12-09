@@ -1,20 +1,7 @@
-import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import logoImg from '../../../assets/Logo.jpg'
 
 const Footer = () => {
-  const [email, setEmail] = useState('')
-  const [subscribed, setSubscribed] = useState(false)
-
-  const handleSubscribe = (e: FormEvent) => {
-    e.preventDefault()
-    if (email.trim()) {
-      setSubscribed(true)
-      setEmail('')
-      setTimeout(() => setSubscribed(false), 4000)
-    }
-  }
-
   return (
     <footer id="footer" className="site-footer">
       <div className="footer-top-container">
@@ -164,25 +151,6 @@ const Footer = () => {
                 </svg>
               </a>
             </div>
-
-            <p className="footer-subscribe-prompt">Subscribe for journaling inspiration!</p>
-
-            <form className="footer-subscribe-form" onSubmit={handleSubscribe}>
-              <input
-                type="email"
-                placeholder="Your email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="footer-email-input"
-                required
-              />
-              <button type="submit" className="footer-subscribe-btn">
-                Subscribe
-              </button>
-            </form>
-            {subscribed && (
-              <p className="subscription-feedback">Thank you for subscribing!</p>
-            )}
           </div>
         </div>
       </div>

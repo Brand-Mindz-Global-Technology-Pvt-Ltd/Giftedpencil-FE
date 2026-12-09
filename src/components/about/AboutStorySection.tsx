@@ -14,8 +14,6 @@ const AboutStorySection: React.FC = () => {
                 src={storyImg}
                 alt="Open journal with handwritten Our Story"
                 className="about-capsule-img"
-                data-parallax-speed="0.10"
-                data-parallax-scale="0.03"
                 loading="lazy"
               />
             </div>
