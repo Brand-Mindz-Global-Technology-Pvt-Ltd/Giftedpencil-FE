@@ -16707,6 +16707,78 @@ body {
   }
 
   .about-editorial-section[aria-label="Our Mission"] .about-editorial-frame {
-    height: 256px;
+    height: 220px;
+  }
+}
+
+/* ==========================================================================
+   About Us Mobile Responsiveness Fixes (<= 768px only; Desktop/Tablet untouched)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .about-page {
+    overflow-x: clip;
+  }
+
+  .about-page .about-section-container {
+    padding: 0 18px;
+  }
+
+  .about-page .about-editorial-img {
+    object-fit: cover;
+  }
+}
+
+@media (max-width: 640px) {
+  .about-page .about-editorial-frame {
+    height: 220px;
+  }
+
+  .about-page .about-section-header {
+    gap: 10px;
+  }
+
+  .about-page .about-section-header-line {
+    max-width: 24px;
+    min-width: 14px;
+  }
+
+  .about-page .about-editorial-desc,
+  .about-page .about-approach-item,
+  .about-page .about-belief-text {
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+}
+
+@media (max-width: 480px) {
+  .about-page .cta-container {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .about-page .about-section-container {
+    padding: 0 14px;
+  }
+
+  .about-hero-inner {
+    padding: 0 14px;
+  }
+
+  .about-hero-content {
+    padding: 18px 16px;
+  }
+
+  .about-hero-heading {
+    font-size: 25px;
+  }
+
+  .about-page .about-section-title {
+    font-size: 22px;
+  }
+
+  .about-page .about-editorial-frame,
+  .about-editorial-section[aria-label="Our Mission"] .about-editorial-frame {
+    height: 200px;
   }
 }
