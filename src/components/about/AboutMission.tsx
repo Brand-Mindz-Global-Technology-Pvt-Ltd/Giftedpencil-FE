@@ -1,39 +1,32 @@
 import React from 'react'
-import missionImg from '../../assets/about us/our-mission.png'
+import missionImg from '../../assets/about us/jon-1.png'
 
 const AboutMission: React.FC = () => {
   return (
-    <section className="about-mission-section" aria-label="Our Mission">
-      <div className="about-mission-container">
-        {/* Left: Capsule Framed Image */}
-        <div className="about-mission-image-col reveal-scale">
-          <div className="about-capsule-frame about-mission-frame">
-            <img
-              src={missionImg}
-              alt="Stacked Gifted Pencil journals"
-              className="about-capsule-img"
-              loading="lazy"
-            />
+    <section className="about-editorial-section" aria-label="Our Mission">
+      <div className="about-section-container">
+        <div className="about-editorial-grid">
+          {/* Left: Mission Title & Narrative */}
+          <div className="about-editorial-content reveal-slide-left">
+            <div className="about-section-header about-section-header-left">
+              <span className="about-section-header-line" aria-hidden="true" />
+              <h2 className="about-section-title">Our Mission</h2>
+            </div>
+            <p className="about-editorial-desc">
+              To inspire individuals to live more intentionally through writing, planning and self-reflection, making personal growth a meaningful part of everyday life.
+            </p>
           </div>
-        </div>
 
-        {/* Center: Mission Title & Narrative */}
-        <div className="about-mission-content-col reveal-slide-right">
-          <p className="about-mission-desc" style={{ fontSize: '18px', fontWeight: 500, color: '#252020', lineHeight: 1.6, maxWidth: '100%' }}>
-            Tuka Bloom and The Gifted Pencil come together with a shared vision of bringing more mindfulness, creativity and purpose into everyday life.
-          </p>
-        </div>
-
-        {/* Right: Pillars with Divider */}
-        <div className="about-mission-pillars-col" data-parallax-speed="-0.07">
-          <div className="about-mission-divider hide-mobile" aria-hidden="true" />
-          <div className="about-mission-pillars-list">
-            <p className="about-mission-desc" style={{ maxWidth: '100%' }}>
-              Tuka Bloom is born from the belief that even the smallest flame can create a meaningful moment. Through intention candles, mindful rituals and thoughtfully curated products, we encourage people to pause, reconnect with themselves and bring intention into their daily lives.
-            </p>
-            <p className="about-mission-desc" style={{ maxWidth: '100%' }}>
-              The Gifted Pencil celebrates the power of words, thoughts and self-expression. Through thoughtfully designed journals, planners and creative stationery, we inspire individuals to discover themselves, set meaningful goals, embrace gratitude and document their personal growth journey.
-            </p>
+          {/* Right: Editorial Image */}
+          <div className="about-editorial-media reveal-scale">
+            <div className="about-editorial-frame">
+              <img
+                src={missionImg}
+                alt="Stacked Gifted Pencil journals"
+                className="about-editorial-img"
+                loading="lazy"
+              />
+            </div>
           </div>
         </div>
       </div>

@@ -32,23 +32,6 @@ const AboutHero: React.FC = () => {
             <span className="about-hero-heading-line1">Tuka Bloom ×</span>
             <span className="about-hero-heading-line2">
               The <span className="about-hero-heading-script">Gifted Pencil</span>
-              <span className="about-hero-heart-flourish-wrap" data-parallax-speed="-0.10" aria-hidden="true">
-                <svg
-                  viewBox="0 0 96 44"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="about-hero-heart-flourish"
-                >
-                  <path
-                    d="M4 32 C 16 32, 28 32, 40 26 C 46 22, 54 12, 62 12 C 70 12, 76 20, 68 28 C 62 34, 52 32, 48 24 C 44 16, 52 6, 60 6 C 68 6, 76 14, 76 22 C 76 30, 84 34, 92 34"
-                    stroke="#252020"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-                </svg>
-              </span>
             </span>
           </h1>
 

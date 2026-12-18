@@ -4,6 +4,7 @@ import { Lock, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import logoImg from '../assets/logo-1-transparent.png'
 import authBg from '../assets/auth/auth-bg.png'
 import { authApi, ApiError } from '../services/api'
+import AuthCornerPen from '../components/auth/AuthCornerPen'
 
 const ResetPassword: React.FC = () => {
   const [searchParams] = useSearchParams()
@@ -175,27 +176,7 @@ const ResetPassword: React.FC = () => {
           <div className="reset-card">
             {/* Top-Right Decorative Corner with Project Primary Burgundy (#7E3540) */}
             <div className="reset-card-corner" aria-hidden="true">
-              <svg
-                viewBox="0 0 120 120"
-                className="reset-corner-svg"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                {/* Curved corner fill using primary project color */}
-                <path
-                  d="M 16 0 C 42 12, 75 44, 120 86 L 120 0 Z"
-                  fill="#7E3540"
-                />
-                {/* Outline Heart rotated inside corner */}
-                <path
-                  d="M 88 28 C 84 22, 76 22, 73 27 C 70 32, 76 38, 88 46 C 100 38, 106 32, 103 27 C 100 22, 92 22, 88 28 Z"
-                  stroke="#ffffff"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  transform="rotate(-15 88 34)"
-                />
-              </svg>
+              <AuthCornerPen className="reset-corner-svg" />
             </div>
 
             {/* Form Title & Subtitle */}

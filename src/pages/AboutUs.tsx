@@ -4,7 +4,9 @@ import AboutHero from '../components/about/AboutHero'
 import AboutMission from '../components/about/AboutMission'
 import AboutStorySection from '../components/about/AboutStorySection'
 import AboutValues from '../components/about/AboutValues'
-import AboutWhyDifferent from '../components/about/AboutWhyDifferent'
+import AboutBelief from '../components/about/AboutBelief'
+import AboutPhilosophy from '../components/about/AboutPhilosophy'
+import AboutApproach from '../components/about/AboutApproach'
 import CTA from '../components/home/CTA'
 import ctaImg from '../assets/about us/cta.png'
 
@@ -37,10 +39,16 @@ const AboutUs: React.FC = () => {
       {/* 4. Our Values Section */}
       <AboutValues />
 
-      {/* 5. What Makes The Gifted Pencil Different Section */}
-      <AboutWhyDifferent />
+      {/* 5. Our Belief Section */}
+      <AboutBelief />
 
-      {/* 6. CTA Banner */}
+      {/* 6. Our Brand Philosophy Section */}
+      <AboutPhilosophy />
+
+      {/* 7. Our 90-Day Journaling Approach Section */}
+      <AboutApproach />
+
+      {/* 8. CTA Banner */}
       <CTA
         heading="Tuka Bloom × The Gifted Pencil"
         description="Light your intentions. Write your dreams. Create your story."
