@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 
 const PaymentOrderSummary: React.FC = () => {
-  const { items, itemCount, subtotal, shipping, total } = useCart()
+  const { items, itemCount, subtotal, shipping, total, appliedCoupon } = useCart()
 
   return (
     <div className="payment-summary-card">
@@ -66,9 +66,18 @@ const PaymentOrderSummary: React.FC = () => {
               <span className="payment-breakdown-value">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
 
+            {appliedCoupon && appliedCoupon.discountAmount > 0 && (
+              <div className="payment-breakdown-row">
+                <span className="payment-breakdown-label">Coupon ({appliedCoupon.code})</span>
+                <span className="payment-breakdown-value" style={{ color: '#065F46', fontWeight: 600 }}>
+                  -₹{appliedCoupon.discountAmount.toLocaleString('en-IN')}
+                </span>
+              </div>
+            )}
+
             <div className="payment-breakdown-row">
               <span className="payment-breakdown-label">Shipping</span>
-              <span className="payment-breakdown-value">₹{shipping}</span>
+              <span className="payment-breakdown-value">{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
             </div>
           </div>
 

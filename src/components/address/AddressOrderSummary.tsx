@@ -11,7 +11,7 @@ interface AddressOrderSummaryProps {
 
 const AddressOrderSummary: React.FC<AddressOrderSummaryProps> = ({ selectedAddress }) => {
   const navigate = useNavigate()
-  const { items, subtotal, shipping, total } = useCart()
+  const { items, subtotal, shipping, total, appliedCoupon } = useCart()
 
   const handleProceedToPayment = () => {
     if (items.length === 0 || !selectedAddress) return
@@ -73,6 +73,15 @@ const AddressOrderSummary: React.FC<AddressOrderSummaryProps> = ({ selectedAddre
               <span className="address-summary-label">Item Total</span>
               <span className="address-summary-value">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
+
+            {appliedCoupon && (
+              <div className="address-summary-row">
+                <span className="address-summary-label">Coupon Discount</span>
+                <span className="address-summary-value" style={{ color: '#065F46', fontWeight: 600 }}>
+                  -₹{appliedCoupon.discountAmount.toLocaleString('en-IN')}
+                </span>
+              </div>
+            )}
 
             <div className="address-summary-row">
               <span className="address-summary-label">Delivery Charges</span>

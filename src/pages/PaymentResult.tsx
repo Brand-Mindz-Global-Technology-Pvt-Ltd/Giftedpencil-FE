@@ -30,6 +30,7 @@ const PaymentResult: React.FC = () => {
         await refreshCart().catch(() => undefined)
         try {
           sessionStorage.removeItem('tgp_selected_address')
+          sessionStorage.removeItem('tgp_applied_coupon')
         } catch {
           // ignore
         }

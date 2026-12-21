@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
-import { cartApi, type BackendCartSummary, type BackendCartItem } from '../services/api'
+import { cartApi, couponsApi, type BackendCartSummary, type BackendCartItem } from '../services/api'
 import { resolveProductImage } from '../utils/productImages'
 import { useAuth } from './AuthContext'
 
@@ -17,6 +17,17 @@ export interface CartItem {
   itemTotal?: number
 }
 
+export interface AppliedCoupon {
+  code: string
+  discountType: 'percentage' | 'fixed'
+  discountValue: number
+  discountAmount: number
+  updatedSubtotal: number
+  shippingFee: number
+  finalPayableAmount: number
+  message: string
+}
+
 interface CartContextType {
   items: CartItem[]
   itemCount: number
@@ -26,6 +37,11 @@ interface CartContextType {
   freeShippingThreshold: number
   isLoading: boolean
   cartError: string | null
+  appliedCoupon: AppliedCoupon | null
+  couponLoading: boolean
+  couponError: string | null
+  applyCoupon: (code: string) => Promise<AppliedCoupon>
+  removeCoupon: () => void
   addToCart: (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => Promise<void>
   updateQuantity: (id: number | string, delta: number) => Promise<void>
   removeItem: (id: number | string) => Promise<void>
@@ -36,6 +52,7 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined)
 
 const CART_STORAGE_KEY = 'tgp_cart'
+const COUPON_STORAGE_KEY = 'tgp_applied_coupon'
 
 /**
  * Map backend item to frontend CartItem interface
@@ -107,10 +124,94 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(499)
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [cartError, setCartError] = useState<string | null>(null)
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(() => {
+    try {
+      const saved = sessionStorage.getItem(COUPON_STORAGE_KEY)
+      return saved ? (JSON.parse(saved) as AppliedCoupon) : null
+    } catch {
+      return null
+    }
+  })
+  const [couponLoading, setCouponLoading] = useState<boolean>(false)
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const appliedCouponCodeRef = useRef<string | null>(appliedCoupon?.code || null)
   const { user, token } = useAuth()
   const prevTokenRef = useRef<string | null>(token)
   const latestSyncSeqRef = useRef<number>(0)
+  const couponRequestSeqRef = useRef<number>(0)
   const mutationQueueRef = useRef<Promise<unknown>>(Promise.resolve())
+
+  const persistCoupon = useCallback((coupon: AppliedCoupon | null) => {
+    appliedCouponCodeRef.current = coupon?.code || null
+    setAppliedCoupon(coupon)
+    try {
+      if (coupon) {
+        sessionStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(coupon))
+      } else {
+        sessionStorage.removeItem(COUPON_STORAGE_KEY)
+      }
+    } catch {
+      // storage unavailable
+    }
+  }, [])
+
+  const removeCoupon = useCallback(() => {
+    ++couponRequestSeqRef.current
+    persistCoupon(null)
+    setCouponError(null)
+    setShipping(subtotal === 0 || subtotal >= freeShippingThreshold ? 0 : 50)
+    setTotal(subtotal + (subtotal === 0 || subtotal >= freeShippingThreshold ? 0 : 50))
+  }, [freeShippingThreshold, persistCoupon, subtotal])
+
+  const applyCoupon = useCallback(
+    async (rawCode: string): Promise<AppliedCoupon> => {
+      const cleanCode = rawCode.trim().toUpperCase()
+      if (!cleanCode) {
+        const err = new Error('Please enter a coupon code.')
+        setCouponError(err.message)
+        throw err
+      }
+      setCouponLoading(true)
+      setCouponError(null)
+      const couponSeq = ++couponRequestSeqRef.current
+      try {
+        const res = await couponsApi.validate(cleanCode)
+        if (couponSeq !== couponRequestSeqRef.current) {
+          return {
+            code: res.coupon_code,
+            discountType: res.discount_type,
+            discountValue: res.discount_value,
+            discountAmount: res.discount_amount,
+            updatedSubtotal: res.updated_subtotal,
+            shippingFee: res.shipping_fee,
+            finalPayableAmount: res.final_payable_amount,
+            message: res.message,
+          }
+        }
+        const next: AppliedCoupon = {
+          code: res.coupon_code,
+          discountType: res.discount_type,
+          discountValue: res.discount_value,
+          discountAmount: res.discount_amount,
+          updatedSubtotal: res.updated_subtotal,
+          shippingFee: res.shipping_fee,
+          finalPayableAmount: res.final_payable_amount,
+          message: res.message,
+        }
+        persistCoupon(next)
+        setShipping(res.shipping_fee)
+        setTotal(res.final_payable_amount)
+        return next
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Invalid coupon code.'
+        setCouponError(msg)
+        throw err
+      } finally {
+        setCouponLoading(false)
+      }
+    },
+    [persistCoupon]
+  )
 
   // Apply server cart summary to state and sync local cache
   const applyCartSummary = useCallback((summary: BackendCartSummary, seq?: number) => {
@@ -130,7 +231,56 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch {
       // local storage unavailable
     }
-  }, [])
+
+    const activeCode = appliedCouponCodeRef.current
+    if (mapped.length === 0) {
+      ++couponRequestSeqRef.current
+      if (activeCode) {
+        persistCoupon(null)
+        setCouponError(null)
+      }
+    } else if (activeCode) {
+      const couponSeq = ++couponRequestSeqRef.current
+      const cartSeq = seq
+      couponsApi
+        .validate(activeCode)
+        .then((res) => {
+          if (
+            couponSeq !== couponRequestSeqRef.current ||
+            (cartSeq !== undefined && cartSeq !== latestSyncSeqRef.current) ||
+            appliedCouponCodeRef.current !== activeCode
+          ) {
+            return
+          }
+          const next: AppliedCoupon = {
+            code: res.coupon_code,
+            discountType: res.discount_type,
+            discountValue: res.discount_value,
+            discountAmount: res.discount_amount,
+            updatedSubtotal: res.updated_subtotal,
+            shippingFee: res.shipping_fee,
+            finalPayableAmount: res.final_payable_amount,
+            message: res.message,
+          }
+          persistCoupon(next)
+          setShipping(res.shipping_fee)
+          setTotal(res.final_payable_amount)
+          setCouponError(null)
+        })
+        .catch((err: unknown) => {
+          if (
+            couponSeq !== couponRequestSeqRef.current ||
+            (cartSeq !== undefined && cartSeq !== latestSyncSeqRef.current) ||
+            appliedCouponCodeRef.current !== activeCode
+          ) {
+            return
+          }
+          persistCoupon(null)
+          const msg = err instanceof Error ? err.message : 'Coupon is no longer applicable.'
+          setCouponError(msg)
+        })
+    }
+  }, [persistCoupon])
 
   const enqueueMutation = useCallback(<T,>(operation: () => Promise<T>): Promise<T> => {
     const run = mutationQueueRef.current.then(operation, operation)
@@ -292,6 +442,11 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         freeShippingThreshold,
         isLoading,
         cartError,
+        appliedCoupon,
+        couponLoading,
+        couponError,
+        applyCoupon,
+        removeCoupon,
         addToCart,
         updateQuantity,
         removeItem,

@@ -18,6 +18,11 @@ const Cart = () => {
     freeShippingThreshold,
     isLoading,
     cartError,
+    appliedCoupon,
+    couponLoading,
+    couponError,
+    applyCoupon,
+    removeCoupon,
     updateQuantity,
     removeItem,
     refreshCart,
@@ -127,6 +132,11 @@ const Cart = () => {
               total={total}
               freeShippingThreshold={freeShippingThreshold}
               hasItems={items.length > 0}
+              appliedCoupon={appliedCoupon}
+              couponLoading={couponLoading}
+              couponError={couponError}
+              onApplyCoupon={applyCoupon}
+              onRemoveCoupon={removeCoupon}
               onCheckout={() => navigate('/address')}
             />
           </div>

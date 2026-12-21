@@ -22,6 +22,7 @@ const Setting = lazy(() => import("../pages/admin/Settings/Setting"));
 const Category = lazy(() => import("../pages/admin/category/Categorypage.jsx"));
 const Enquiries = lazy(() => import("../pages/admin/Enquiries"));
 const Reviews = lazy(() => import("../pages/admin/Reviews"));
+const Coupons = lazy(() => import("../pages/admin/Coupons"));
 
 import { SliderProvider } from "../context/SliderContext";
 import { BannerProvider } from "../context/BannerContext";
@@ -31,6 +32,7 @@ import { OrderProvider } from "../context/OrderContext.jsx";
 import { CustomerProvider } from '../context/CustomerContext.jsx';
 import { ContactProvider } from '../context/ContactContext.jsx';
 import { ReviewProvider } from '../context/ReviewContext.jsx';
+import { CouponProvider } from '../context/CouponContext.jsx';
 /* =================================================
    ADMIN ROUTES
 ================================================= */
@@ -88,6 +90,11 @@ export default function AdminRoutes() {
           <InventoryProvider>
             <Inventory />
           </InventoryProvider>
+        } />
+        <Route path="coupons" element={
+          <CouponProvider>
+            <Coupons />
+          </CouponProvider>
         } />
         <Route path="cms/home-slider" element={
           <SliderProvider>

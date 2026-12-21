@@ -16782,3 +16782,113 @@ body {
     height: 200px;
   }
 }
+
+/* ==========================================================================
+   Cart Coupon Section (Compact, matching existing CartOrderSummary)
+   ========================================================================== */
+.cart-coupon-box {
+  margin-bottom: 16px;
+}
+
+.cart-coupon-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cart-coupon-input-wrap {
+  position: relative;
+  flex: 1;
+}
+
+.cart-coupon-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8c7b75;
+  pointer-events: none;
+}
+
+.cart-coupon-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px 0 32px;
+  border: 1px solid #e5d8d0;
+  border-radius: 10px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  color: #252020;
+  background-color: #fffcf9;
+  text-transform: uppercase;
+  box-sizing: border-box;
+}
+
+.cart-coupon-input:focus {
+  outline: none;
+  border-color: #7e3540;
+}
+
+.cart-coupon-apply-btn {
+  height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background-color: #7e3540;
+  color: #ffffff;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.cart-coupon-apply-btn:hover:not(:disabled) {
+  background-color: #672933;
+}
+
+.cart-coupon-apply-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cart-coupon-applied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  font-size: 12.5px;
+  color: #065f46;
+}
+
+.cart-coupon-applied-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cart-coupon-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  color: #7e3540;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cart-coupon-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #b91c1c;
+}

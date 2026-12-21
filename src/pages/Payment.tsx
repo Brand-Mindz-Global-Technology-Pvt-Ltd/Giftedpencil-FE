@@ -33,7 +33,7 @@ function mapBackendToDeliveryAddress(a: BackendAddress): DeliveryAddress {
 
 const Payment: React.FC = () => {
   const location = useLocation()
-  const { items, total } = useCart()
+  const { items, total, appliedCoupon } = useCart()
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
 
   const [isPlacingOrder, setIsPlacingOrder] = useState<boolean>(false)
@@ -128,6 +128,7 @@ const Payment: React.FC = () => {
     try {
       const payload: CheckoutOrderPayload = {
         payment_method: 'PAYU',
+        ...(appliedCoupon?.code ? { coupon_code: appliedCoupon.code } : {}),
       }
 
       if (resolvedAddress.id) {

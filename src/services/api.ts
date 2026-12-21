@@ -1149,6 +1149,8 @@ export interface BackendOrder {
   subtotal: number
   shipping_fee: number
   discount_amount?: number
+  coupon_id?: number | null
+  coupon_code?: string | null
   total_price: number
   order_status: 'Pending' | 'Confirmed' | 'Processing' | 'Dispatched' | 'Delivered' | 'Cancelled' | string
   payment_status: 'Pending' | 'Paid' | 'Failed' | 'Refunded' | string
@@ -1174,6 +1176,7 @@ export interface CheckoutOrderPayload {
   pincode?: string
   address?: string
   payment_method?: 'Online' | 'COD' | 'Card' | 'UPI' | 'NetBanking' | string
+  coupon_code?: string
   items?: Array<{
     product_id: number
     quantity: number
@@ -1294,6 +1297,37 @@ export interface PayuVerifyResponse {
   amount: number
   transaction_id?: string
   message: string
+}
+
+export interface CouponValidateResponse {
+  valid: boolean
+  coupon_id?: number
+  coupon_code: string
+  discount_type: 'percentage' | 'fixed'
+  discount_value: number
+  discount_amount: number
+  subtotal: number
+  updated_subtotal: number
+  shipping_fee: number
+  free_shipping_threshold: number
+  final_payable_amount: number
+  message: string
+}
+
+export const couponsApi = {
+  async validate(
+    couponCode: string,
+    items?: Array<{ product_id: number; quantity: number }>
+  ): Promise<CouponValidateResponse> {
+    const raw = await apiRequest<any>('/api/coupons/validate', {
+      method: 'POST',
+      body: {
+        coupon_code: couponCode.trim().toUpperCase(),
+        ...(Array.isArray(items) && items.length > 0 ? { items } : {}),
+      },
+    })
+    return (raw?.data || raw) as CouponValidateResponse
+  },
 }
 
 export const payuApi = {
