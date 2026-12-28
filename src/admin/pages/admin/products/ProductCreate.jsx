@@ -25,7 +25,7 @@ const ALLOWED_IMAGE_TYPES = [
   "image/gif",
   "image/avif",
 ];
-const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB per file
+const MAX_IMAGE_SIZE_BYTES = 15 * 1024 * 1024; // 15MB per file
 
 export default function ProductCreate({ productId, onClose, onSuccess }) {
   const navigate = useNavigate();
@@ -154,7 +154,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
         continue;
       }
       if (file.size > MAX_IMAGE_SIZE_BYTES) {
-        alert(`"${file.name}" exceeds the 10MB size limit. Please upload a smaller image.`);
+        alert(`"${file.name}" exceeds the 15MB size limit. Please upload a smaller image.`);
         continue;
       }
 
