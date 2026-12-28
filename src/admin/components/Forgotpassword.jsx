@@ -7,7 +7,7 @@ import logo from "../assets/Imgaes/Logo.jpg";
 
 const inputClass =
   "w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none " +
-  "focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20";
+  "focus:border-[#7E3540] focus:ring-2 focus:ring-[#7E3540]/20";
 
 export default function ForgotPassword() {
   const { forgotPassword } = useAuth();
@@ -80,7 +80,7 @@ export default function ForgotPassword() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full rounded-full bg-indigo-600 hover:bg-indigo-700 py-2.5 text-white text-sm"
+                  className="admin-btn-primary w-full"
                 >
                   {isSubmitting ? "Sending..." : "Send Reset Link"}
                 </button>

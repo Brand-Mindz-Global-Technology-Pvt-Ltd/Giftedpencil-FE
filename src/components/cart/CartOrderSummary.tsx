@@ -22,7 +22,6 @@ const CartOrderSummary = ({
   subtotal,
   shipping,
   total,
-  freeShippingThreshold = 499,
   hasItems,
   appliedCoupon = null,
   couponLoading = false,
@@ -32,7 +31,6 @@ const CartOrderSummary = ({
   onCheckout,
 }: CartOrderSummaryProps) => {
   const [couponInput, setCouponInput] = useState('')
-  const amountToFreeShipping = Math.max(0, freeShippingThreshold - subtotal)
 
   const handleApplySubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -57,7 +55,7 @@ const CartOrderSummary = ({
               <div className="cart-coupon-applied-info">
                 <CheckCircle2 size={15} color="#065F46" aria-hidden="true" />
                 <span>
-                  <strong>{appliedCoupon.code}</strong> applied (-₹{appliedCoupon.discountAmount.toFixed(2)})
+                  <strong>{appliedCoupon.code}</strong> applied (-{"\u20B9"}{appliedCoupon.discountAmount.toFixed(2)})
                 </span>
               </div>
               {onRemoveCoupon && (
@@ -110,14 +108,14 @@ const CartOrderSummary = ({
           <span className="summary-label">
             Subtotal ({itemCount} {itemCount === 1 ? 'item' : 'items'})
           </span>
-          <span className="summary-value">₹{subtotal.toFixed(2)}</span>
+          <span className="summary-value">{"\u20B9"}{subtotal.toFixed(2)}</span>
         </div>
 
         {appliedCoupon && appliedCoupon.discountAmount > 0 && (
           <div className="summary-row cart-discount-row">
             <span className="summary-label">Coupon ({appliedCoupon.code})</span>
             <span className="summary-value" style={{ color: '#065F46', fontWeight: 600 }}>
-              -₹{appliedCoupon.discountAmount.toFixed(2)}
+              -{"\u20B9"}{appliedCoupon.discountAmount.toFixed(2)}
             </span>
           </div>
         )}
@@ -125,49 +123,15 @@ const CartOrderSummary = ({
         <div className="summary-row">
           <span className="summary-label">Shipping</span>
           <span className="summary-value">
-            {hasItems ? (shipping === 0 ? 'FREE' : `₹${shipping.toFixed(2)}`) : '₹0.00'}
+            {hasItems ? `${"\u20B9"}${shipping.toFixed(2)}` : `${"\u20B9"}0.00`}
           </span>
         </div>
 
-        {/* Free shipping banner if applicable */}
-        {hasItems && amountToFreeShipping > 0 && (
-          <div
-            style={{
-              padding: '8px 12px',
-              borderRadius: '8px',
-              backgroundColor: '#FAECE0',
-              color: '#7E3540',
-              fontSize: '12px',
-              fontWeight: 500,
-              lineHeight: 1.4,
-              marginBottom: '12px',
-            }}
-          >
-            Add items worth ₹{amountToFreeShipping.toFixed(2)} more for <strong>FREE Shipping</strong>!
-          </div>
-        )}
-
-        {hasItems && shipping === 0 && (
-          <div
-            style={{
-              padding: '8px 12px',
-              borderRadius: '8px',
-              backgroundColor: '#ECFDF5',
-              color: '#065F46',
-              fontSize: '12px',
-              fontWeight: 500,
-              lineHeight: 1.4,
-              marginBottom: '12px',
-            }}
-          >
-            🎉 You have qualified for <strong>FREE Shipping</strong>!
-          </div>
-        )}
 
         {/* Highlighted Total Box */}
         <div className="summary-total-box">
           <span className="summary-total-label">Total</span>
-          <span className="summary-total-amount">₹{total.toFixed(2)}</span>
+          <span className="summary-total-amount">{"\u20B9"}{total.toFixed(2)}</span>
         </div>
       </div>
 

@@ -33,10 +33,13 @@ function mapBackendToDeliveryAddress(a: BackendAddress): DeliveryAddress {
 
 const Payment: React.FC = () => {
   const location = useLocation()
+  const retryOrderReference =
+    ((location.state as { retryOrderReference?: string } | null)?.retryOrderReference || '').trim()
   const { items, total, appliedCoupon } = useCart()
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
 
   const [isPlacingOrder, setIsPlacingOrder] = useState<boolean>(false)
+  const [isPayUSelected, setIsPayUSelected] = useState(true)
   const isSubmittingRef = useRef<boolean>(false)
   const [orderError, setOrderError] = useState<string | null>(null)
   const [resolvedAddress, setResolvedAddress] = useState<DeliveryAddress | null>(() => {
@@ -128,6 +131,7 @@ const Payment: React.FC = () => {
     try {
       const payload: CheckoutOrderPayload = {
         payment_method: 'PAYU',
+        ...(retryOrderReference ? { order_reference: retryOrderReference } : {}),
         ...(appliedCoupon?.code ? { coupon_code: appliedCoupon.code } : {}),
       }
 
@@ -213,26 +217,49 @@ const Payment: React.FC = () => {
                     </div>
                   )}
 
-                  <div
+                  <label
                     style={{
-                      padding: '16px 18px',
+                      display: 'block',
+                      padding: '14px 18px',
                       borderRadius: '12px',
-                      border: '1px solid #E8DCD5',
-                      backgroundColor: '#FAF7F5',
+                      border: `1px solid ${isPayUSelected ? '#7E3540' : '#E8DCD5'}`,
+                      backgroundColor: isPayUSelected ? '#FDF6F3' : '#FAF7F5',
                       marginBottom: '20px',
+                      cursor: 'pointer',
+                      transition: 'border-color 0.2s ease, background-color 0.2s ease',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                      <ShieldCheck size={20} color="#7E3540" />
-                      <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#252020' }}>
-                        PayU Secure Hosted Payment
-                      </h3>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                      <input
+                        type="radio"
+                        name="payment-method"
+                        value="payu"
+                        checked={isPayUSelected}
+                        onChange={() => setIsPayUSelected(true)}
+                        aria-label="PayU Secure Hosted Payment"
+                        style={{
+                          width: '18px',
+                          height: '18px',
+                          margin: '2px 0 0',
+                          flex: '0 0 auto',
+                          accentColor: '#7E3540',
+                          cursor: 'pointer',
+                        }}
+                      />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+                          <ShieldCheck size={20} color="#7E3540" />
+                          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#252020' }}>
+                            PayU Secure Hosted Payment
+                          </h3>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '13px', color: '#6A5E57', lineHeight: 1.5 }}>
+                          Click <strong>Pay Now</strong> to complete your payment securely via UPI, Credit/Debit Card,
+                          Net Banking, or Wallets on PayU&apos;s encrypted checkout page.
+                        </p>
+                      </div>
                     </div>
-                    <p style={{ margin: 0, fontSize: '13px', color: '#6A5E57', lineHeight: 1.5 }}>
-                      Click <strong>Pay Now</strong> to complete your payment securely via UPI, Credit/Debit Card,
-                      Net Banking, or Wallets on PayU&apos;s encrypted checkout page.
-                    </p>
-                  </div>
+                  </label>
 
                   <PaymentBillingAddress selectedAddress={resolvedAddress} />
                 </div>

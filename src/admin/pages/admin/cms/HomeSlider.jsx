@@ -78,7 +78,7 @@ export default function HomeSlider() {
         <h2 className="text-xl font-semibold">Home Slider Images</h2>
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
+          className="admin-btn-primary"
         >
           <ImagePlus size={18} />
           Add Image
@@ -215,7 +215,7 @@ export default function HomeSlider() {
                     <div className="md:col-span-3 flex justify-end">
                       <button
                         onClick={applyCrop}
-                        className="flex gap-2 bg-blue-600 text-white px-6 py-2 rounded"
+                        className="admin-btn-primary"
                       >
                         Next <ArrowRight size={18} />
                       </button>

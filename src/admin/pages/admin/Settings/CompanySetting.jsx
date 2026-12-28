@@ -9,7 +9,17 @@ function CompanySettings() {
     logoPreview: null,
     email: '',
     phone: '',
-    address: ''
+    address: '',
+    state: '',
+    gstin: '',
+    tax_enabled: false,
+    bankDetails: {
+      bankName: '',
+      accountName: '',
+      accountNumber: '',
+      ifsc: '',
+      branch: ''
+    }
   });
 
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -65,7 +75,17 @@ function CompanySettings() {
           logoPreview: data.logo || null,
           email: data.email || '',
           phone: data.phone || '',
-          address: data.address || ''
+          address: data.address || '',
+          state: data.state || '',
+          gstin: data.gstin || '',
+          tax_enabled: Boolean(data.tax_enabled),
+          bankDetails: {
+            bankName: data.bankDetails?.bankName || '',
+            accountName: data.bankDetails?.accountName || '',
+            accountNumber: data.bankDetails?.accountNumber || '',
+            ifsc: data.bankDetails?.ifsc || '',
+            branch: data.bankDetails?.branch || ''
+          }
         };
         setCompanyData(loadedData);
         setOriginalData(loadedData);
@@ -79,7 +99,17 @@ function CompanySettings() {
           logoPreview: null,
           email: '',
           phone: '',
-          address: ''
+          address: '',
+          state: '',
+          gstin: '',
+          tax_enabled: false,
+          bankDetails: {
+            bankName: '',
+            accountName: '',
+            accountNumber: '',
+            ifsc: '',
+            branch: ''
+          }
         };
         setCompanyData(emptyData);
         setOriginalData(emptyData);
@@ -161,6 +191,10 @@ function CompanySettings() {
       formData.append('email', companyData.email.trim());
       formData.append('phone', companyData.phone);
       formData.append('address', companyData.address);
+      formData.append('state', (companyData.state || '').trim());
+      formData.append('gstin', companyData.gstin || '');
+      formData.append('tax_enabled', String(Boolean(companyData.tax_enabled)));
+      formData.append('bankDetails', JSON.stringify(companyData.bankDetails || {}));
       if (companyData.logo && companyData.logo instanceof File) {
         formData.append('logo', companyData.logo);
       }
@@ -189,7 +223,17 @@ function CompanySettings() {
           logoPreview: savedData.logo || companyData.logoPreview,
           email: savedData.email || '',
           phone: savedData.phone || '',
-          address: savedData.address || ''
+          address: savedData.address || '',
+          state: savedData.state || '',
+          gstin: savedData.gstin || '',
+          tax_enabled: Boolean(savedData.tax_enabled),
+          bankDetails: {
+            bankName: savedData.bankDetails?.bankName || '',
+            accountName: savedData.bankDetails?.accountName || '',
+            accountNumber: savedData.bankDetails?.accountNumber || '',
+            ifsc: savedData.bankDetails?.ifsc || '',
+            branch: savedData.bankDetails?.branch || ''
+          }
         };
         setCompanyData(updatedData);
         setOriginalData(updatedData);
@@ -242,7 +286,7 @@ function CompanySettings() {
             <button
               onClick={handlePreview}
               type="button"
-              className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+              className="admin-btn-secondary"
             >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -254,7 +298,7 @@ function CompanySettings() {
               <button
                 onClick={handleEdit}
                 type="button"
-                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                className="admin-btn-primary"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -319,7 +363,7 @@ function CompanySettings() {
                 <label
                   htmlFor="logo-upload"
                   className={`inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium transition-colors ${isEditing
-                      ? 'text-gray-700 bg-white hover:bg-gray-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
+                      ? 'text-gray-700 bg-white hover:bg-gray-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#7E3540]'
                       : 'text-gray-400 bg-gray-100 cursor-not-allowed'
                     }`}
                 >
@@ -348,7 +392,7 @@ function CompanySettings() {
               required
               disabled={!isEditing}
               className={`w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm transition-colors ${isEditing
-                  ? 'focus:ring-blue-500 focus:border-blue-500 bg-white'
+                  ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white'
                   : 'bg-gray-50 text-gray-500 cursor-not-allowed'
                 }`}
               placeholder="Enter company name"
@@ -368,7 +412,7 @@ function CompanySettings() {
               required
               disabled={!isEditing}
               className={`w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm transition-colors ${isEditing
-                  ? 'focus:ring-blue-500 focus:border-blue-500 bg-white'
+                  ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white'
                   : 'bg-gray-50 text-gray-500 cursor-not-allowed'
                 }`}
               placeholder="company@example.com"
@@ -387,7 +431,7 @@ function CompanySettings() {
               onChange={(e) => setCompanyData({ ...companyData, phone: e.target.value })}
               disabled={!isEditing}
               className={`w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm transition-colors ${isEditing
-                  ? 'focus:ring-blue-500 focus:border-blue-500 bg-white'
+                  ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white'
                   : 'bg-gray-50 text-gray-500 cursor-not-allowed'
                 }`}
               placeholder="+1 (555) 123-4567"
@@ -406,11 +450,92 @@ function CompanySettings() {
               rows="3"
               disabled={!isEditing}
               className={`w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm resize-none transition-colors ${isEditing
-                  ? 'focus:ring-blue-500 focus:border-blue-500 bg-white'
+                  ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white'
                   : 'bg-gray-50 text-gray-500 cursor-not-allowed'
                 }`}
               placeholder="Enter company address"
             />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="state" className="block text-sm font-medium text-gray-700 mb-2">
+                Registered State (for CGST/SGST vs IGST)
+              </label>
+              <input
+                id="state"
+                value={companyData.state || ""}
+                onChange={(e) => setCompanyData({ ...companyData, state: e.target.value })}
+                disabled={!isEditing}
+                className={`w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm transition-colors ${isEditing ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white' : 'bg-gray-50 text-gray-500 cursor-not-allowed'}`}
+                placeholder="e.g. Tamil Nadu"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="gstin" className="block text-sm font-medium text-gray-700 mb-2">GSTIN (optional)</label>
+              <input
+                id="gstin"
+                value={companyData.gstin || ""}
+                onChange={(e) => setCompanyData({ ...companyData, gstin: e.target.value.toUpperCase() })}
+                disabled={!isEditing}
+                className={`w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm transition-colors ${isEditing ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white' : 'bg-gray-50 text-gray-500 cursor-not-allowed'}`}
+                placeholder="15-character GSTIN"
+              />
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={Boolean(companyData.tax_enabled)}
+              onChange={(e) => setCompanyData({ ...companyData, tax_enabled: e.target.checked })}
+              disabled={!isEditing}
+              className="accent-[#7E3540]"
+            />
+            Enable GST Tax Invoice display (18% GST-inclusive HSN 4820 breakup)
+          </label>
+
+          {/* Optional Bank Details */}
+          <div className="border-t border-gray-200 pt-4 space-y-3">
+            <h3 className="text-sm font-semibold text-gray-800">Bank Details (Optional — printed on invoices if configured)</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                value={companyData.bankDetails?.bankName || ''}
+                onChange={(e) => setCompanyData({ ...companyData, bankDetails: { ...(companyData.bankDetails || {}), bankName: e.target.value } })}
+                disabled={!isEditing}
+                placeholder="Bank Name"
+                className={`w-full px-4 py-2 border border-gray-300 rounded-md text-sm ${isEditing ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white' : 'bg-gray-50 text-gray-500 cursor-not-allowed'}`}
+              />
+              <input
+                value={companyData.bankDetails?.accountName || ''}
+                onChange={(e) => setCompanyData({ ...companyData, bankDetails: { ...(companyData.bankDetails || {}), accountName: e.target.value } })}
+                disabled={!isEditing}
+                placeholder="Account Holder Name"
+                className={`w-full px-4 py-2 border border-gray-300 rounded-md text-sm ${isEditing ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white' : 'bg-gray-50 text-gray-500 cursor-not-allowed'}`}
+              />
+              <input
+                value={companyData.bankDetails?.accountNumber || ''}
+                onChange={(e) => setCompanyData({ ...companyData, bankDetails: { ...(companyData.bankDetails || {}), accountNumber: e.target.value } })}
+                disabled={!isEditing}
+                placeholder="Account Number"
+                className={`w-full px-4 py-2 border border-gray-300 rounded-md text-sm ${isEditing ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white' : 'bg-gray-50 text-gray-500 cursor-not-allowed'}`}
+              />
+              <input
+                value={companyData.bankDetails?.ifsc || ''}
+                onChange={(e) => setCompanyData({ ...companyData, bankDetails: { ...(companyData.bankDetails || {}), ifsc: e.target.value.toUpperCase() } })}
+                disabled={!isEditing}
+                placeholder="IFSC Code"
+                className={`w-full px-4 py-2 border border-gray-300 rounded-md text-sm ${isEditing ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white' : 'bg-gray-50 text-gray-500 cursor-not-allowed'}`}
+              />
+              <input
+                value={companyData.bankDetails?.branch || ''}
+                onChange={(e) => setCompanyData({ ...companyData, bankDetails: { ...(companyData.bankDetails || {}), branch: e.target.value } })}
+                disabled={!isEditing}
+                placeholder="Branch Name"
+                className={`w-full px-4 py-2 border border-gray-300 rounded-md text-sm sm:col-span-2 ${isEditing ? 'focus:ring-[#7E3540] focus:border-[#7E3540] bg-white' : 'bg-gray-50 text-gray-500 cursor-not-allowed'}`}
+              />
+            </div>
           </div>
 
           {/* Submit and Cancel Buttons */}
@@ -420,7 +545,7 @@ function CompanySettings() {
                 type="button"
                 onClick={handleCancel}
                 disabled={loading}
-                className="inline-flex items-center px-6 py-3 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                className="admin-btn-secondary"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -430,10 +555,7 @@ function CompanySettings() {
               <button
                 type="submit"
                 disabled={loading}
-                className={`inline-flex items-center px-6 py-3 border border-transparent rounded-md shadow-sm text-sm font-medium text-white transition-colors ${loading
-                    ? 'bg-gray-400 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
-                  }`}
+                className="admin-btn-primary"
               >
                 {loading ? (
                   <>
@@ -525,7 +647,7 @@ function CompanySettings() {
             <div className="sticky bottom-0 bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-end">
               <button
                 onClick={() => setShowPreview(false)}
-                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors font-medium"
+                className="admin-btn-primary"
               >
                 Close
               </button>

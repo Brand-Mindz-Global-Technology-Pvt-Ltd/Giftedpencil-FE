@@ -239,7 +239,7 @@ export default function Enquiries() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={handleSearchKey}
                 className="h-10 w-full border border-gray-300 pl-9 pr-9 text-sm rounded-l-lg
-                           focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none"
+                           focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540] outline-none"
               />
               {searchInput && (
                 <button
@@ -253,8 +253,7 @@ export default function Enquiries() {
 
             <button
               onClick={commitSearch}
-              className="h-10 px-4 shrink-0 rounded-r-lg border border-l-0 border-gray-300
-                         bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+              className="admin-btn-primary !rounded-l-none shrink-0"
             >
               Search
             </button>
@@ -381,7 +380,7 @@ export default function Enquiries() {
                         <td className="px-4 py-3 text-right whitespace-nowrap">
                           <button
                             onClick={() => openViewModal(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#7E3540] bg-[#FFF7F1] border border-[#7E3540]/40 rounded-md hover:bg-[#FAECE0] transition-colors"
                             title="View Enquiry Details"
                           >
                             <Eye size={14} /> View
@@ -439,7 +438,7 @@ export default function Enquiries() {
                       <span>{new Date(c.createdAt).toLocaleDateString()}</span>
                       <button
                         onClick={() => openViewModal(c)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#7E3540] bg-[#FFF7F1] border border-[#7E3540]/40 rounded-lg hover:bg-[#FAECE0]"
                       >
                         <Eye size={13} /> View Details
                       </button>
@@ -510,7 +509,7 @@ export default function Enquiries() {
                       onClick={() => handlePageChange(n)}
                       className={`w-8 h-8 rounded-md border text-sm font-medium transition-colors ${
                         currentPage === n
-                          ? 'bg-blue-600 text-white border-blue-600'
+                          ? 'bg-[#7E3540] text-white border-[#7E3540]'
                           : 'hover:bg-gray-50 text-gray-700'
                       }`}
                     >
@@ -663,7 +662,7 @@ export default function Enquiries() {
                         <select
                           value={modalStatus}
                           onChange={(e) => setModalStatus(e.target.value)}
-                          className="w-full border border-gray-300 rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                          className="w-full border border-gray-300 rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
                         >
                           <option value="new">New (Unread)</option>
                           <option value="in_progress">In Progress</option>
@@ -693,7 +692,7 @@ export default function Enquiries() {
                         placeholder="Internal follow-up notes or resolution summary…"
                         value={modalNotes}
                         onChange={(e) => setModalNotes(e.target.value)}
-                        className="w-full border border-gray-300 rounded-lg p-2.5 text-xs bg-white outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                        className="w-full border border-gray-300 rounded-lg p-2.5 text-xs bg-white outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
                       />
                     </div>
 
@@ -713,7 +712,7 @@ export default function Enquiries() {
                       <button
                         type="submit"
                         disabled={updatingStatus}
-                        className="px-4 py-2 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-sm flex items-center gap-1.5"
+                        className="admin-btn-primary"
                       >
                         {updatingStatus ? <RefreshCw size={13} className="animate-spin" /> : null}
                         Save Status & Notes

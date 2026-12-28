@@ -1,5 +1,7 @@
 import logoImg from '../assets/Logo.jpg'
+import { API_BASE_URL } from '../services/api'
 import type { BackendOrder } from '../services/api'
+import { resolveInvoiceGst, type GstSummary } from './gstInvoice'
 
 /**
  * Optional tax/invoice fields if provided by backend in future responses.
@@ -9,7 +11,27 @@ type OrderWithOptionalInvoiceFields = BackendOrder & {
   tax_amount?: number | string | null
   tax?: number | string | null
   gst_amount?: number | string | null
+  amount_in_words?: string | null
+  gst_summary?: GstSummary | null
   total_quantity?: number
+  business?: {
+    companyName?: string
+    address?: string
+    state?: string
+    email?: string
+    phone?: string
+    logo?: string
+    gstin?: string
+    tax_enabled?: boolean
+    bankDetails?: {
+      bankName?: string
+      accountName?: string
+      accountNumber?: string
+      ifsc?: string
+      branch?: string
+    }
+  }
+  invoice_source?: 'online' | 'offline'
 }
 
 interface EmbeddedJpeg {
@@ -125,26 +147,42 @@ function pdfY(topPt: number): number {
  * Loads Logo.jpg onto an offscreen canvas cropped tightly around the wordmark
  * on a warm cream backdrop matching the invoice header.
  */
-async function loadBrandLogoJpeg(): Promise<EmbeddedJpeg | null> {
+async function loadBrandLogoJpeg(configuredLogo?: string | null): Promise<EmbeddedJpeg | null> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return null
   }
 
   try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image()
-      el.onload = () => resolve(el)
-      el.onerror = () => reject(new Error('Failed to load brand logo'))
-      el.src = logoImg
-    })
+    let usingBundledLogo = !configuredLogo
+    let img: HTMLImageElement
+    try {
+      img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image()
+        if (configuredLogo) {
+          el.crossOrigin = 'anonymous'
+        }
+        el.onload = () => resolve(el)
+        el.onerror = () => reject(new Error('Failed to load brand logo'))
+        el.src = configuredLogo ? new URL(configuredLogo, API_BASE_URL).toString() : logoImg
+      })
+    } catch {
+      if (!configuredLogo) return null
+      usingBundledLogo = true
+      img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image()
+        el.onload = () => resolve(el)
+        el.onerror = () => reject(new Error('Failed to load fallback logo'))
+        el.src = logoImg
+      })
+    }
 
     const srcW = img.naturalWidth || 4167
     const srcH = img.naturalHeight || 4167
-    // Crop out excess outer white padding while preserving artwork margin
-    const cropX = Math.round(srcW * 0.22)
-    const cropY = Math.round(srcH * 0.355)
-    const cropW = Math.round(srcW * 0.56)
-    const cropH = Math.round(srcH * 0.29)
+    // Crop out excess outer white padding only for bundled Logo.jpg
+    const cropX = usingBundledLogo ? Math.round(srcW * 0.22) : 0
+    const cropY = usingBundledLogo ? Math.round(srcH * 0.355) : 0
+    const cropW = usingBundledLogo ? Math.round(srcW * 0.56) : srcW
+    const cropH = usingBundledLogo ? Math.round(srcH * 0.29) : srcH
 
     const targetW = 448
     const targetH = Math.max(120, Math.round((cropH / cropW) * targetW))
@@ -415,34 +453,34 @@ function drawFooter(page: PdfPageBuilder, pageNumber: number, totalPages: number
   })
 }
 
-function drawTableHeader(page: PdfPageBuilder, topPt: number) {
+function drawTableHeader(page: PdfPageBuilder, topPt: number, gstLabel = 'GST') {
   const BURGUNDY = '0.494 0.208 0.251'
   const WHITE = '1.000 1.000 1.000'
 
   page.rect(MARGIN_X, topPt, CONTENT_WIDTH, 24, { fill: BURGUNDY })
-  page.text('#', MARGIN_X + 10, topPt + 15.5, { font: 'F2', size: 8.5, color: WHITE })
-  page.text('PRODUCT', MARGIN_X + 34, topPt + 15.5, { font: 'F2', size: 8.5, color: WHITE })
-  page.text('QTY', MARGIN_X + 332, topPt + 15.5, {
+  page.text('#', MARGIN_X + 8, topPt + 15.5, { font: 'F2', size: 8, color: WHITE })
+  page.text('PRODUCT', MARGIN_X + 26, topPt + 15.5, { font: 'F2', size: 8, color: WHITE })
+  page.text('HSN', MARGIN_X + 214, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
+  page.text('QTY', MARGIN_X + 242, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
+  page.text('RATE', MARGIN_X + 294, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
+  page.text('TAXABLE', MARGIN_X + 350, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
+  page.text(gstLabel, MARGIN_X + 454, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
+  page.text('TOTAL', PAGE_WIDTH - MARGIN_X - 8, topPt + 15.5, {
     font: 'F2',
-    size: 8.5,
-    color: WHITE,
-    align: 'right',
-  })
-  page.text('UNIT PRICE', MARGIN_X + 418, topPt + 15.5, {
-    font: 'F2',
-    size: 8.5,
-    color: WHITE,
-    align: 'right',
-  })
-  page.text('AMOUNT', PAGE_WIDTH - MARGIN_X - 10, topPt + 15.5, {
-    font: 'F2',
-    size: 8.5,
+    size: 8,
     color: WHITE,
     align: 'right',
   })
 }
 
 export function getInvoiceFilename(order: BackendOrder): string {
+  const fullOrder = order as OrderWithOptionalInvoiceFields
+  const rawInvoiceNo = String(fullOrder.invoice_number || '').trim()
+  const safeInvoiceNo = rawInvoiceNo.replace(/[^a-zA-Z0-9_-]/g, '')
+  if (safeInvoiceNo) {
+    return `Invoice-${safeInvoiceNo}.pdf`
+  }
+
   const rawRef = String(order.order_reference || order.id || 'ORDER').trim()
   const safeRef = rawRef.replace(/[^a-zA-Z0-9_-]/g, '') || String(order.id)
   if (safeRef.toUpperCase().startsWith('TGP-')) {
@@ -456,7 +494,9 @@ export function getInvoiceFilename(order: BackendOrder): string {
  */
 export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<string> {
   const fullOrder = order as OrderWithOptionalInvoiceFields
-  const logoJpeg = await loadBrandLogoJpeg()
+  const business = fullOrder.business || {}
+  const businessName = sanitizePdfText(business.companyName || 'Invoice')
+  const logoJpeg = await loadBrandLogoJpeg(business.logo)
 
   const BURGUNDY = '0.494 0.208 0.251'
   const CREAM_BG = '1.000 0.969 0.945'
@@ -496,24 +536,37 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     })
   }
 
-  page.text('INVOICE', PAGE_WIDTH - MARGIN_X, 46, {
+  page.text('TAX INVOICE', PAGE_WIDTH - MARGIN_X, 46, {
     font: 'F2',
     size: 19,
     color: BURGUNDY,
     align: 'right',
   })
-  page.text('The Gifted Pencil', PAGE_WIDTH - MARGIN_X, 66, {
+  page.text(businessName, PAGE_WIDTH - MARGIN_X, 66, {
     font: 'F2',
     size: 9.5,
     color: CHARCOAL,
     align: 'right',
   })
-  page.text('Write - Dream - Grow', PAGE_WIDTH - MARGIN_X, 81, {
-    font: 'F1',
-    size: 8.5,
-    color: MUTED,
-    align: 'right',
-  })
+  page.text(
+    [
+      business.address,
+      business.state,
+      business.phone,
+      business.email,
+      business.gstin ? `GSTIN: ${business.gstin}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | '),
+    PAGE_WIDTH - MARGIN_X,
+    81,
+    {
+      font: 'F1',
+      size: 8,
+      color: MUTED,
+      align: 'right',
+    }
+  )
 
   // Customer & Order metadata cards
   const customerName =
@@ -602,41 +655,40 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     })
   })
 
+  const { items: gstItems, summary: gstSummary, words: amountWords } = resolveInvoiceGst(fullOrder)
+  const isIntraState = gstSummary.supply_type === 'intra_state'
+  const isInterState = gstSummary.supply_type === 'inter_state'
+  const gstHeaderLabel = isIntraState ? 'CGST / SGST' : isInterState ? 'IGST (18%)' : 'GST (18%)'
+
   // Line items table
   let cursorTop = cardTop + cardH + 20
-  drawTableHeader(page, cursorTop)
+  drawTableHeader(page, cursorTop, gstHeaderLabel)
   cursorTop += 24
 
-  const lineItems =
-    Array.isArray(fullOrder.items) && fullOrder.items.length > 0
-      ? fullOrder.items.map((item) => ({
-          name: item.product_name || 'Product',
-          quantity: Number(item.quantity) || 1,
-          unitPrice: Number(item.price) || 0,
-          lineTotal:
-            item.total_price != null
-              ? Number(item.total_price)
-              : (Number(item.price) || 0) * (Number(item.quantity) || 1),
-        }))
-      : [
-          {
-            name: 'Order Items',
-            quantity: Number(fullOrder.total_quantity) || 1,
-            unitPrice: Number(fullOrder.subtotal ?? fullOrder.total_price) || 0,
-            lineTotal: Number(fullOrder.subtotal ?? fullOrder.total_price) || 0,
-          },
-        ]
+  const lineItems = gstItems.map((item) => ({
+    name: item.product_name || item.name || 'Product',
+    hsn: item.hsn_code || '4820',
+    quantity: Number(item.quantity ?? item.qty) || 1,
+    unitPrice: Number(item.price ?? item.unit_price) || 0,
+    taxableValue: Number(item.taxable_value) || 0,
+    cgstAmount: Number(item.cgst_amount) || 0,
+    sgstAmount: Number(item.sgst_amount) || 0,
+    igstAmount: Number(item.igst_amount) || 0,
+    gstAmount: Number(item.gst_amount) || 0,
+    lineTotal: Number(item.net_total ?? item.total_price ?? item.total) || 0,
+  }))
 
   lineItems.forEach((item, index) => {
-    const nameLines = wrapText(item.name, 46)
+    const nameLines = wrapText(item.name, 32)
     const linesToDraw = nameLines.length > 0 ? nameLines : ['Product']
-    const rowHeight = Math.max(26, 14 + linesToDraw.length * 12)
+    const gstLineCount = isIntraState ? 2 : 1
+    const rowHeight = Math.max(24, 12 + Math.max(linesToDraw.length, gstLineCount) * 11)
 
-    if (cursorTop + rowHeight > 745) {
+    if (cursorTop + rowHeight > 740) {
       page = new PdfPageBuilder()
       pages.push(page)
       cursorTop = 44
-      drawTableHeader(page, cursorTop)
+      drawTableHeader(page, cursorTop, gstHeaderLabel)
       cursorTop += 24
     }
 
@@ -645,84 +697,108 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     }
     page.line(MARGIN_X, cursorTop + rowHeight, PAGE_WIDTH - MARGIN_X, cursorTop + rowHeight, BORDER, 0.5)
 
-    const baseTextTop = cursorTop + 16
-    page.text(String(index + 1), MARGIN_X + 10, baseTextTop, {
+    const baseTextTop = cursorTop + 15
+    page.text(String(index + 1), MARGIN_X + 8, baseTextTop, {
       font: 'F1',
-      size: 9,
+      size: 8.5,
       color: MUTED,
     })
 
     linesToDraw.forEach((lineText, lineIdx) => {
-      page.text(lineText, MARGIN_X + 34, baseTextTop + lineIdx * 12, {
+      page.text(lineText, MARGIN_X + 26, baseTextTop + lineIdx * 11, {
         font: lineIdx === 0 ? 'F2' : 'F1',
-        size: 9,
+        size: 8.5,
         color: CHARCOAL,
       })
     })
 
-    page.text(String(item.quantity), MARGIN_X + 332, baseTextTop, {
-      font: 'F1',
-      size: 9,
-      color: CHARCOAL,
-      align: 'right',
-    })
-    page.text(formatInr(item.unitPrice), MARGIN_X + 418, baseTextTop, {
-      font: 'F1',
-      size: 9,
-      color: CHARCOAL,
-      align: 'right',
-    })
-    page.text(formatInr(item.lineTotal), PAGE_WIDTH - MARGIN_X - 10, baseTextTop, {
-      font: 'F2',
-      size: 9,
-      color: CHARCOAL,
-      align: 'right',
-    })
+    page.text(item.hsn, MARGIN_X + 214, baseTextTop, { font: 'F1', size: 8, color: MUTED, align: 'right' })
+    page.text(String(item.quantity), MARGIN_X + 242, baseTextTop, { font: 'F1', size: 8.5, color: CHARCOAL, align: 'right' })
+    page.text(formatInr(item.unitPrice), MARGIN_X + 294, baseTextTop, { font: 'F1', size: 8, color: CHARCOAL, align: 'right' })
+    page.text(formatInr(item.taxableValue), MARGIN_X + 350, baseTextTop, { font: 'F1', size: 8, color: CHARCOAL, align: 'right' })
+    if (isIntraState) {
+      page.text(`CGST (9%): ${formatInr(item.cgstAmount)}`, MARGIN_X + 454, baseTextTop, { font: 'F1', size: 7.3, color: CHARCOAL, align: 'right' })
+      page.text(`SGST (9%): ${formatInr(item.sgstAmount)}`, MARGIN_X + 454, baseTextTop + 10.5, { font: 'F1', size: 7.3, color: CHARCOAL, align: 'right' })
+    } else {
+      page.text(formatInr(isInterState ? item.igstAmount : item.gstAmount), MARGIN_X + 454, baseTextTop, { font: 'F1', size: 8, color: CHARCOAL, align: 'right' })
+    }
+    page.text(formatInr(item.lineTotal), PAGE_WIDTH - MARGIN_X - 8, baseTextTop, { font: 'F2', size: 8.5, color: CHARCOAL, align: 'right' })
 
     cursorTop += rowHeight
   })
 
-  // Totals block
-  const subtotalValue =
-    fullOrder.subtotal != null
-      ? Number(fullOrder.subtotal)
-      : lineItems.reduce((sum, it) => sum + it.lineTotal, 0)
-
+  // Totals & GST Breakup block
   const summaryRows: Array<{ label: string; value: string }> = [
-    { label: 'Subtotal', value: formatInr(subtotalValue) },
+    { label: 'Taxable Value', value: formatInr(gstSummary.taxable_subtotal) },
   ]
 
-  if (fullOrder.shipping_fee != null) {
-    const shippingNum = Number(fullOrder.shipping_fee)
+  if (isIntraState) {
+    summaryRows.push({ label: 'CGST (9%)', value: formatInr(gstSummary.cgst_amount) })
+    summaryRows.push({ label: 'SGST (9%)', value: formatInr(gstSummary.sgst_amount) })
+  } else if (isInterState) {
+    summaryRows.push({ label: 'IGST (18%)', value: formatInr(gstSummary.igst_amount) })
+  } else {
+    summaryRows.push({ label: 'GST (18% - State Pending)', value: formatInr(gstSummary.total_gst) })
+  }
+
+  summaryRows.push({
+    label: 'Shipping Charges',
+    value: gstSummary.shipping_fee === 0 ? 'Free (Rs. 0.00)' : formatInr(gstSummary.shipping_fee),
+  })
+
+  if (gstSummary.discount_amount > 0) {
     summaryRows.push({
-      label: 'Shipping Charges',
-      value: shippingNum === 0 ? 'Free (Rs. 0.00)' : formatInr(shippingNum),
+      label: 'Discount (applied)',
+      value: `-${formatInr(gstSummary.discount_amount)}`,
     })
   }
 
-  if (fullOrder.discount_amount != null && Number(fullOrder.discount_amount) > 0) {
-    summaryRows.push({
-      label: 'Discount',
-      value: `-${formatInr(fullOrder.discount_amount)}`,
-    })
-  }
-
-  const rawTax = fullOrder.tax_amount ?? fullOrder.tax ?? fullOrder.gst_amount
-  if (rawTax !== undefined && rawTax !== null && rawTax !== '' && !Number.isNaN(Number(rawTax))) {
-    summaryRows.push({
-      label: 'Tax',
-      value: formatInr(Number(rawTax)),
-    })
-  }
-
-  const summaryBoxHeight = 16 + summaryRows.length * 17 + 34
-  if (cursorTop + 18 + summaryBoxHeight > 765) {
+  const summaryBoxHeight = 16 + summaryRows.length * 16 + 30
+  if (cursorTop + 18 + summaryBoxHeight + 52 > 775) {
     page = new PdfPageBuilder()
     pages.push(page)
     cursorTop = 44
   }
 
-  const summaryTop = cursorTop + 18
+  const summaryTop = cursorTop + 16
+  const leftBoxW = 258
+  const wordLines = wrapText(amountWords, 46)
+  const bank = business.bankDetails || {}
+  const bankLines = [
+    bank.bankName ? `Bank: ${bank.bankName}${bank.branch ? ` (${bank.branch})` : ''}` : '',
+    bank.accountName ? `A/C Name: ${bank.accountName}` : '',
+    bank.accountNumber ? `A/C No.: ${bank.accountNumber}` : '',
+    bank.ifsc ? `IFSC: ${bank.ifsc}` : '',
+  ].filter(Boolean)
+
+  const wordsBoxH = 24 + Math.max(1, wordLines.length) * 12 + 8
+  page.rect(MARGIN_X, summaryTop, leftBoxW, wordsBoxH, { fill: CREAM_BG, stroke: BORDER, lineWidth: 0.75 })
+  page.text('AMOUNT IN WORDS', MARGIN_X + 10, summaryTop + 16, { font: 'F2', size: 7.5, color: BURGUNDY })
+  wordLines.forEach((wl, wIdx) => {
+    page.text(wl, MARGIN_X + 10, summaryTop + 30 + wIdx * 12, { font: 'F1', size: 8.5, color: CHARCOAL })
+  })
+
+  let leftCursorY = summaryTop + wordsBoxH + 8
+  if (bankLines.length > 0) {
+    const bankBoxH = 22 + bankLines.length * 11 + 6
+    page.rect(MARGIN_X, leftCursorY, leftBoxW, bankBoxH, { fill: '1.000 1.000 1.000', stroke: BORDER, lineWidth: 0.75 })
+    page.text('BANK DETAILS', MARGIN_X + 10, leftCursorY + 15, { font: 'F2', size: 7.5, color: BURGUNDY })
+    bankLines.forEach((bl, bIdx) => {
+      page.text(bl, MARGIN_X + 10, leftCursorY + 28 + bIdx * 11, { font: 'F1', size: 8, color: MUTED })
+    })
+    leftCursorY += bankBoxH + 8
+  }
+
+  if (gstSummary.state_warning) {
+    const warnLines = wrapText(gstSummary.state_warning, 46)
+    const warnBoxH = 22 + Math.max(1, warnLines.length) * 11 + 6
+    page.rect(MARGIN_X, leftCursorY, leftBoxW, warnBoxH, { fill: CREAM_BG, stroke: BURGUNDY, lineWidth: 0.75 })
+    page.text('TAX CLASSIFICATION NOTICE', MARGIN_X + 10, leftCursorY + 15, { font: 'F2', size: 7.5, color: BURGUNDY })
+    warnLines.forEach((wl, wIdx) => {
+      page.text(wl, MARGIN_X + 10, leftCursorY + 28 + wIdx * 11, { font: 'F1', size: 8, color: CHARCOAL })
+    })
+  }
+
   const summaryX = PAGE_WIDTH - MARGIN_X - 236
   const summaryW = 236
 
@@ -733,32 +809,46 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
   })
 
   summaryRows.forEach((row, idx) => {
-    const rowY = summaryTop + 20 + idx * 17
+    const rowY = summaryTop + 18 + idx * 16
     page.text(row.label, summaryX + 12, rowY, {
       font: 'F1',
-      size: 9,
+      size: 8.5,
       color: MUTED,
     })
     page.text(row.value, summaryX + summaryW - 12, rowY, {
       font: 'F1',
-      size: 9,
+      size: 8.5,
       color: CHARCOAL,
       align: 'right',
     })
   })
 
-  const totalBarTop = summaryTop + 16 + summaryRows.length * 17 + 4
-  page.rect(summaryX, totalBarTop, summaryW, 30, { fill: CREAM_BG })
+  const totalBarTop = summaryTop + 14 + summaryRows.length * 16 + 4
+  page.rect(summaryX, totalBarTop, summaryW, 28, { fill: CREAM_BG })
   page.line(summaryX, totalBarTop, summaryX + summaryW, totalBarTop, BORDER, 0.75)
-  page.text('Order Total', summaryX + 12, totalBarTop + 19, {
+  page.text('Grand Total', summaryX + 12, totalBarTop + 18, {
+    font: 'F2',
+    size: 10,
+    color: BURGUNDY,
+  })
+  page.text(formatInr(gstSummary.grand_total), summaryX + summaryW - 12, totalBarTop + 18, {
     font: 'F2',
     size: 10.5,
     color: BURGUNDY,
+    align: 'right',
   })
-  page.text(formatInr(fullOrder.total_price), summaryX + summaryW - 12, totalBarTop + 19, {
+
+  const sigTop = summaryTop + summaryBoxHeight + 28
+  page.text(`For ${businessName}`, PAGE_WIDTH - MARGIN_X, sigTop, {
     font: 'F2',
-    size: 11,
-    color: BURGUNDY,
+    size: 8.5,
+    color: CHARCOAL,
+    align: 'right',
+  })
+  page.text('Authorized Signatory', PAGE_WIDTH - MARGIN_X, sigTop + 22, {
+    font: 'F1',
+    size: 8,
+    color: MUTED,
     align: 'right',
   })
 

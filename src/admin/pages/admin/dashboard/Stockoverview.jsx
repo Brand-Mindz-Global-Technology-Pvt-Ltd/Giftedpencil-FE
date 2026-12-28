@@ -1,192 +1,103 @@
-import { Package, AlertTriangle, CheckCircle2, Layers } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useDashboard } from "../../../context/Dashboardcontext.jsx";
-import { StockSkeleton } from "./Skeletons.jsx";
+import { Skeleton } from "./Skeletons.jsx";
 
-const stockCards = (totalProducts, lowStockCount, highStockCount) => [
-  {
-    key: "total",
-    label: "Total Products",
-    value: totalProducts,
-    icon: Layers,
-    bg: "#f8fafc", border: "#e2e8f0",
-    iconBg: "#e2e8f0", iconColor: "text-slate-600", valueColor: "text-slate-800",
-  },
-  {
-    key: "low",
-    label: "Low Stock",
-    value: lowStockCount,
-    icon: AlertTriangle,
-    bg: "#fff1f2", border: "#fecdd3",
-    iconBg: "#ffe4e6", iconColor: "text-rose-500", valueColor: "text-rose-600",
-  },
-  {
-    key: "high",
-    label: "Well Stocked",
-    value: highStockCount,
-    icon: CheckCircle2,
-    bg: "#f0fdf4", border: "#bbf7d0",
-    iconBg: "#dcfce7", iconColor: "text-emerald-500", valueColor: "text-emerald-600",
-  },
-];
-
-const StockOverview = () => {
-  const { loading, data } = useDashboard();
+export default function StockOverview() {
+  const { loading, data, errors, retrySection } = useDashboard();
   const isLoading = loading.sales;
+  const error = errors.sales;
   const stockData = data.sales?.data || data.sales;
 
-  if (isLoading) return <StockSkeleton />;
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-xl p-5 border border-[#E3CFC6] shadow-[0_2px_10px_rgba(65,35,35,0.04)]">
+        <Skeleton className="h-5 w-40 mb-5" />
+        <div className="space-y-3">
+          {[...Array(5)].map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
-  const products       = stockData?.products ?? {};
-  const totalProducts  = products.total         ?? 0;
-  const lowStockCount  = products.lowStockCount  ?? 0;
-  const highStockCount = products.highStockCount ?? 0;
-  const lowStockTop5   = products.lowStockTop5   ?? [];
-  const highStockTop5  = products.highStockTop5  ?? [];
+  if (error) {
+    return (
+      <div className="bg-white rounded-xl p-5 border border-[#E3CFC6] flex flex-col justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-[#252020]">Low Stock Alerts</h2>
+          <p className="text-sm text-[#7E3540] mt-2">{error}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void retrySection("sales")}
+          className="admin-btn-secondary self-start !min-h-[34px] !px-3 !py-1"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
-  const cards = stockCards(totalProducts, lowStockCount, highStockCount);
+  const lowStockTop5 = (stockData?.products?.lowStockTop5 ?? []).slice(0, 5);
 
   return (
-    <div
-      className="bg-white rounded-2xl p-4 sm:p-5 lg:p-6 shadow-lg w-full"
-      style={{ border: "1px solid #f1f5f9" }}
-    >
-
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between mb-4 sm:mb-5">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: "#f1f5f9" }}
-          >
-            <Package className="w-4 h-4 text-slate-600" />
-          </div>
+    <div className="bg-white rounded-xl p-4 sm:p-5 border border-[#E3CFC6] shadow-[0_2px_10px_rgba(65,35,35,0.04)] flex flex-col justify-between">
+      <div>
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-xs font-semibold tracking-widest text-slate-400 uppercase mb-0.5">
-              Inventory
+            <p className="text-[11px] font-semibold tracking-wider text-[#6A5E57] uppercase">
+              Inventory Attention
             </p>
-            <h3 className="text-sm sm:text-base font-bold text-slate-800 leading-tight">
-              Stock Overview
-            </h3>
+            <h2 className="text-base font-bold text-[#252020] mt-0.5">Low Stock Alerts</h2>
           </div>
-        </div>
-        <span
-          className="text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0"
-          style={{ background: "#f1f5f9", color: "#64748b" }}
-        >
-          {totalProducts} total
-        </span>
-      </div>
-
-      {/* ── Summary Cards ── */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-5">
-        {cards.map(({ key, label, value, icon: Icon, bg, border, iconBg, iconColor, valueColor }) => (
-          <div
-            key={key}
-            className="rounded-xl p-2.5 sm:p-3.5 transition-transform duration-200 cursor-default"
-            style={{ background: bg, border: `1px solid ${border}` }}
-            onMouseEnter={e => e.currentTarget.style.transform = "translateY(-2px)"}
-            onMouseLeave={e => e.currentTarget.style.transform = "translateY(0)"}
+          <Link
+            to="/admin/inventory"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#7E3540] hover:text-[#672933]"
           >
-            <div
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center mb-2"
-              style={{ background: iconBg }}
-            >
-              <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${iconColor}`} />
-            </div>
-            <p className="text-xs text-slate-500 font-medium leading-tight">{label}</p>
-            <p className={`text-lg sm:text-2xl font-bold mt-0.5 ${valueColor}`}>
-              {value.toLocaleString("en-IN")}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* ── Top 5 Lists ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-
-        {/* Low Stock */}
-        <div
-          className="rounded-xl p-3 sm:p-4"
-          style={{ background: "#fff1f2", border: "1px solid #fecdd3" }}
-        >
-          <div className="flex items-center gap-1.5 mb-3">
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0" />
-            <p className="text-xs font-semibold text-rose-600 uppercase tracking-wide">
-              Low Stock — Top 5
-            </p>
-          </div>
-          {lowStockTop5.length === 0 ? (
-            <p className="text-xs text-slate-400 italic">No low stock products</p>
-          ) : (
-            <div className="space-y-2">
-              {lowStockTop5.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between gap-2"
-                >
-                  <span
-                    className="text-xs sm:text-sm text-slate-700 truncate min-w-0"
-                    title={item.name}
-                  >
-                    {item.name.length > 18 ? item.name.slice(0, 18) + "…" : item.name}
-                  </span>
-                  <span
-                    className="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
-                    style={
-                      (item.stock ?? item.stock_quantity ?? 0) === 0
-                        ? { background: "#fee2e2", color: "#dc2626" }
-                        : { background: "#ffe4e6", color: "#e11d48" }
-                    }
-                  >
-                    {(item.stock ?? item.stock_quantity ?? 0) === 0 ? "Out" : `${item.stock ?? item.stock_quantity ?? 0} left`}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+            <span>Manage Inventory</span>
+            <ArrowRight size={13} />
+          </Link>
         </div>
 
-        {/* High Stock */}
-        <div
-          className="rounded-xl p-3 sm:p-4"
-          style={{ background: "#f0fdf4", border: "1px solid #bbf7d0" }}
-        >
-          <div className="flex items-center gap-1.5 mb-3">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
-            <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wide">
-              High Stock — Top 5
-            </p>
+        {lowStockTop5.length === 0 ? (
+          <div className="py-10 text-center text-xs text-[#7A6F68] bg-[#FAF7F5] rounded-lg border border-[#EDE1DB]">
+            All active products are sufficiently stocked.
           </div>
-          {highStockTop5.length === 0 ? (
-            <p className="text-xs text-slate-400 italic">No high stock products</p>
-          ) : (
-            <div className="space-y-2">
-              {highStockTop5.map((item, idx) => (
+        ) : (
+          <div className="space-y-2.5">
+            {lowStockTop5.map((item, idx) => {
+              const qty = Number(item.stock ?? item.stock_quantity ?? 0);
+              const isOut = qty <= 0;
+              return (
                 <div
-                  key={idx}
-                  className="flex items-center justify-between gap-2"
+                  key={item.id || idx}
+                  className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-3 bg-[#FFF7F1]/55 border border-[#EDE1DB]"
                 >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-white border border-[#E3CFC6] text-[#7E3540] flex items-center justify-center shrink-0">
+                      <AlertTriangle size={14} />
+                    </span>
+                    <span className="text-sm font-medium text-[#252020] truncate" title={item.name}>
+                      {item.name}
+                    </span>
+                  </div>
                   <span
-                    className="text-xs sm:text-sm text-slate-700 truncate min-w-0"
-                    title={item.name}
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0 ${
+                      isOut
+                        ? "bg-red-50 text-red-700 border-red-200"
+                        : "bg-[#FAECE0] text-[#7E3540] border-[#E3CFC6]"
+                    }`}
                   >
-                    {item.name.length > 18 ? item.name.slice(0, 18) + "…" : item.name}
-                  </span>
-                  <span
-                    className="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
-                    style={{ background: "#dcfce7", color: "#15803d" }}
-                  >
-                    {(item.stock ?? item.stock_quantity ?? 0).toLocaleString("en-IN")} units
+                    {isOut ? "Out of stock" : `${qty} left`}
                   </span>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
-};
-
-export default StockOverview;
+}

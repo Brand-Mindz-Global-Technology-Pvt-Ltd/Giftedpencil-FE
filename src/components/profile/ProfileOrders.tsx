@@ -17,6 +17,7 @@ import {
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   ordersApi,
+
   reviewsApi,
   type BackendOrder,
   type CustomerReviewSummaryItem,
@@ -25,6 +26,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { resolveProductImage } from '../../utils/productImages'
 import { downloadOrderInvoicePdf } from '../../utils/invoicePdf'
+import OrderLifecycleActions from './OrderLifecycleActions'
 
 function formatDate(dateStr: string): string {
   try {
@@ -113,6 +115,9 @@ const ProfileOrders: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [invoiceError, setInvoiceError] = useState<string | null>(null)
   const [downloadingOrderId, setDownloadingOrderId] = useState<string | null>(null)
+  const reloadOrders = useCallback(async () => {
+    try { setOrders(await ordersApi.getMyOrders()) } catch { /* keep current view */ }
+  }, [])
 
   // Inline Write Review form state (scoped inside expanded order details)
   const [activeComposer, setActiveComposer] = useState<{
@@ -248,17 +253,8 @@ const ProfileOrders: React.FC = () => {
     setDownloadingOrderId(orderKey)
 
     try {
-      let targetOrder: BackendOrder = detailedOrders[orderKey] || order
-      try {
-        const detailedOrder = await ordersApi.getOrderDetails(orderKey)
-        if (detailedOrder && (detailedOrder.id != null || detailedOrder.order_reference)) {
-          targetOrder = detailedOrder
-        }
-      } catch {
-        // Fall back to existing order summary
-      }
-
-      await downloadOrderInvoicePdf(targetOrder)
+      const invoiceData = await ordersApi.getOrderInvoice(order.id || order.order_reference || orderKey)
+      await downloadOrderInvoicePdf(invoiceData)
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : 'Unable to generate invoice PDF for this order.'
@@ -471,6 +467,13 @@ const ProfileOrders: React.FC = () => {
               const presentation = getCustomerOrderPresentation(activeOrder)
               const { status } = presentation
               const isDelivered = status.trim().toLowerCase() === 'delivered'
+              const paymentStatusLower = String(activeOrder.payment_status || '').trim().toLowerCase()
+              const orderStatusLower = String(activeOrder.order_status || '').trim().toLowerCase()
+              const isCancelledOrder = orderStatusLower === 'cancelled'
+              const isInvoiceEligible = (paymentStatusLower === 'paid' || paymentStatusLower === 'captured') && !isCancelledOrder
+              const invoiceDisabledReason = isCancelledOrder
+                ? 'Cancelled orders cannot receive invoices.'
+                : 'Invoice available after successful payment.'
               const ref = activeOrder.order_reference || orderKey
               const items = Array.isArray(activeOrder.items) ? activeOrder.items : []
               const firstItem = items[0]
@@ -517,11 +520,11 @@ const ProfileOrders: React.FC = () => {
                         {items.length > 1 ? ` + ${items.length - 1} more` : ''}
                       </h3>
                       <p className="profile-order-item-edition">
-                        {items.length} {items.length === 1 ? 'product' : 'products'} • Qty: {itemCount}
+                        {items.length} {items.length === 1 ? 'product' : 'products'} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Qty: {itemCount}
                       </p>
                       <div className="profile-order-price-qty">
                         <span className="profile-order-price">
-                          ₹{Number(activeOrder.total_price || 0).toLocaleString('en-IN')}
+                          ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹{Number(activeOrder.total_price || 0).toLocaleString('en-IN')}
                         </span>
                         <span
                           className="profile-order-item-edition"
@@ -533,6 +536,7 @@ const ProfileOrders: React.FC = () => {
                     </div>
 
                     <div className="profile-order-actions">
+                      <OrderLifecycleActions order={activeOrder} onChanged={reloadOrders} />
                       <button
                         type="button"
                         className="profile-order-track-btn"
@@ -545,8 +549,15 @@ const ProfileOrders: React.FC = () => {
                       <button
                         type="button"
                         className="profile-order-invoice-btn"
-                        disabled={isDownloading}
-                        style={isDownloading ? { opacity: 0.65, cursor: 'wait' } : undefined}
+                        disabled={isDownloading || !isInvoiceEligible}
+                        title={isInvoiceEligible ? 'Download GST Tax Invoice PDF' : invoiceDisabledReason}
+                        style={
+                          !isInvoiceEligible
+                            ? { opacity: 0.5, cursor: 'not-allowed' }
+                            : isDownloading
+                              ? { opacity: 0.65, cursor: 'wait' }
+                              : undefined
+                        }
                         onClick={() => handleViewInvoice(order)}
                       >
                         {isDownloading ? 'Preparing PDF...' : 'View Invoice'}
@@ -601,7 +612,7 @@ const ProfileOrders: React.FC = () => {
                                         {item.product_name}
                                       </strong>
                                       <span className="profile-order-subitem-meta">
-                                        Qty: {item.quantity} • ₹
+                                        Qty: {item.quantity} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹
                                         {Number(item.price || 0).toLocaleString('en-IN')}
                                       </span>
                                     </div>
@@ -703,7 +714,7 @@ const ProfileOrders: React.FC = () => {
 
                                       <div className="profile-order-review-form-footer">
                                         <span className="profile-order-review-char-count">
-                                          {reviewText.trim().length}/2000 • Awaiting admin approval
+                                          {reviewText.trim().length}/2000 ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Awaiting admin approval
                                           after submit
                                         </span>
                                         <div className="profile-order-review-form-btns">

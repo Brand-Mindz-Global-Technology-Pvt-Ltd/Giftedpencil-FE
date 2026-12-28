@@ -247,7 +247,7 @@ function CookieSettings() {
               onClick={handlePreview}
               type="button"
               disabled={!hasContent}
-              className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="admin-btn-secondary"
             >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -261,7 +261,7 @@ function CookieSettings() {
               <button
                 onClick={handleEdit}
                 type="button"
-                className="inline-flex items-center px-4 py-2 border border-blue-300 rounded-md shadow-sm text-sm font-medium text-blue-700 bg-white hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                className="admin-btn-primary"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -301,7 +301,7 @@ function CookieSettings() {
                 value={cookieData.title}
                 onChange={(e) => setCookieData({ ...cookieData, title: e.target.value })}
                 disabled={!isEditing}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-[#7E3540] focus:border-[#7E3540] focus:outline-none transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                 placeholder="Cookie Policy"
               />
             </div>
@@ -352,10 +352,7 @@ function CookieSettings() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className={`inline-flex items-center px-6 py-3 border border-transparent rounded-md shadow-sm text-sm font-medium text-white transition-colors ${loading
-                    ? 'bg-gray-400 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
-                    }`}
+                  className="admin-btn-primary"
                 >
                   {loading ? (
                     <>

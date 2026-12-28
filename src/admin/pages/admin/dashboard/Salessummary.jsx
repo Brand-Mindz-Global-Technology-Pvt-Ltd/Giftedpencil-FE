@@ -1,158 +1,103 @@
-import {
-  IndianRupee, ShoppingCart, UserPlus, Users,
-  TrendingUp, CalendarDays,
-} from "lucide-react";
+import { AlertTriangle, IndianRupee, ShoppingCart, Users } from "lucide-react";
 import { useDashboard } from "../../../context/Dashboardcontext.jsx";
-import { Skeleton, StatCardSkeleton, MonthCardSkeleton } from "./Skeletons.jsx";
-import ExportButton from "./Exportbutton.jsx";
-import { colorMap } from "./Chartutils.jsx";
+import { StatCardSkeleton } from "./Skeletons.jsx";
 
-const buildStatCards = (data) => {
-  if (!data) return [];
-  const { sales, orders, customers } = data;
-  return [
+const money = (value) =>
+  `₹${Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  })}`;
+
+export default function SalesSummary() {
+  const { loading, data, errors, retrySection } = useDashboard();
+  const isLoading = loading.sales;
+  const error = errors.sales;
+  const salesData = data.sales?.data || data.sales;
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {[...Array(4)].map((_, i) => (
+          <StatCardSkeleton key={i} />
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white border border-[#E3CFC6] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="text-sm text-[#7E3540]">
+          <strong>Unable to load summary metrics:</strong> {error}
+        </div>
+        <button
+          type="button"
+          onClick={() => void retrySection("sales")}
+          className="admin-btn-secondary self-start sm:self-auto !min-h-[34px] !px-3 !py-1"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  const sales = salesData?.sales || {};
+  const orders = salesData?.orders || {};
+  const customers = salesData?.customers || {};
+  const products = salesData?.products || {};
+
+  const cards = [
     {
       key: "totalSales",
       title: "Total Sales",
       icon: IndianRupee,
-      bg: "bg-blue-200", hoverBg: "hover:bg-blue-300", color: "blue",
-      value: `₹${(sales?.total ?? 0).toLocaleString("en-IN")}`,
-      sub: "All-time revenue",
-    },
-    {
-      key: "todaySales",
-      title: "Today's Sales",
-      icon: TrendingUp,
-      bg: "bg-cyan-200", hoverBg: "hover:bg-cyan-300", color: "cyan",
-      value: `₹${(sales?.today ?? 0).toLocaleString("en-IN")}`,
-      sub: `${sales?.percentage >= 0 ? "+" : ""}${sales?.percentage ?? 0}% vs yesterday`,
+      value: money(sales.total ?? 0),
+      secondary: `This Month: ${money(sales.thisMonth ?? 0)} • Last Month: ${money(sales.lastMonth ?? 0)}`,
     },
     {
       key: "totalOrders",
       title: "Total Orders",
       icon: ShoppingCart,
-      bg: "bg-emerald-200", hoverBg: "hover:bg-emerald-300", color: "emerald",
-      value: (orders?.total ?? 0).toLocaleString("en-IN"),
-      sub: "All-time orders",
+      value: Number(orders.total ?? 0).toLocaleString("en-IN"),
+      secondary: `Today's Orders: ${Number(orders.today ?? 0).toLocaleString("en-IN")}`,
     },
     {
-      key: "todayOrders",
-      title: "Today's Orders",
-      icon: CalendarDays,
-      bg: "bg-teal-200", hoverBg: "hover:bg-teal-300", color: "teal",
-      value: (orders?.today ?? 0).toLocaleString("en-IN"),
-      sub: `${orders?.percentage >= 0 ? "+" : ""}${orders?.percentage ?? 0}% vs yesterday`,
-    },
-    {
-      key: "newCustomers",
-      title: "New Customers",
-      icon: UserPlus,
-      bg: "bg-purple-200", hoverBg: "hover:bg-purple-300", color: "purple",
-      value: (customers?.newToday ?? 0).toLocaleString("en-IN"),
-      sub: `${customers?.percentage >= 0 ? "+" : ""}${customers?.percentage ?? 0}% vs yesterday`,
-    },
-    {
-      key: "totalCustomers",
-      title: "Total Customers",
+      key: "customers",
+      title: "Customers",
       icon: Users,
-      bg: "bg-orange-200", hoverBg: "hover:bg-orange-300", color: "orange",
-      value: (customers?.total ?? 0).toLocaleString("en-IN"),
-      sub: "All-time registered",
+      value: Number(customers.total ?? 0).toLocaleString("en-IN"),
+      secondary:
+        customers.newToday != null
+          ? `New Today: ${Number(customers.newToday).toLocaleString("en-IN")}`
+          : "Registered accounts",
+    },
+    {
+      key: "lowStock",
+      title: "Low Stock Alerts",
+      icon: AlertTriangle,
+      value: Number(products.lowStockCount ?? 0).toLocaleString("en-IN"),
+      secondary: "Active products at or below 10 units",
     },
   ];
-};
-
-const SalesSummary = () => {
-  const { loading, data } = useDashboard();
-  const isLoading = loading.sales;
-  const salesData = data.sales?.data || data.sales;
-
-  if (isLoading) {
-    return (
-      <div className="bg-white rounded-2xl p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <Skeleton className="h-5 w-32 mb-2" />
-            <Skeleton className="h-4 w-24" />
-          </div>
-          <Skeleton className="h-8 w-20 rounded-md" />
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
-          {[...Array(6)].map((_, i) => <StatCardSkeleton key={i} />)}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <MonthCardSkeleton />
-          <MonthCardSkeleton />
-        </div>
-      </div>
-    );
-  }
-
-  const cards = buildStatCards(salesData);
-  const { sales, orders } = salesData || {};
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 className="text-md font-semibold text-slate-900">Sales Overview</h3>
-          <p className="text-sm text-slate-400">Sales Summary</p>
-        </div>
-        <ExportButton data={salesData} />
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
-        {cards.map(({ key, title, icon: Icon, bg, hoverBg, color, value, sub }) => {
-          const theme = colorMap[color];
-          return (
-            <div
-              key={key}
-              className={`rounded-2xl p-4 ${bg} ${hoverBg} transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer`}
-            >
-              <div className={`w-10 h-10 rounded-full bg-white border ${theme.border} flex items-center justify-center mb-3`}>
-                <Icon className={`w-4 h-4 ${theme.text}`} />
-              </div>
-              <p className="text-xs font-medium text-slate-700">{title}</p>
-              <h4 className={`text-xl font-bold mt-1 ${theme.text}`}>{value}</h4>
-              <p className="text-xs text-slate-600 mt-1">{sub}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 p-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-blue-500 uppercase tracking-wide mb-1">This Month</p>
-            <h4 className="text-2xl font-bold text-blue-700">
-              ₹{(sales?.thisMonth ?? 0).toLocaleString("en-IN")}
-            </h4>
-            <p className="text-xs text-slate-500 mt-1">
-              {(orders?.thisMonth ?? 0).toLocaleString("en-IN")} orders
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {cards.map(({ key, title, icon: Icon, value, secondary }) => (
+        <div
+          key={key}
+          className="bg-white border border-[#E3CFC6] rounded-xl p-4 shadow-[0_2px_10px_rgba(65,35,35,0.04)] hover:border-[#B9827F] transition-colors"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#6A5E57]">
+              {title}
             </p>
+            <span className="w-8 h-8 rounded-lg bg-[#FFF7F1] border border-[#E3CFC6] text-[#7E3540] flex items-center justify-center shrink-0">
+              <Icon size={15} />
+            </span>
           </div>
-          <div className="w-12 h-12 rounded-full bg-blue-200 flex items-center justify-center">
-            <TrendingUp className="w-6 h-6 text-blue-600" />
-          </div>
+          <p className="text-2xl font-bold text-[#7E3540] mt-2">{value}</p>
+          <p className="text-xs text-[#6A5E57] mt-1.5 leading-snug">{secondary}</p>
         </div>
-
-        <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 p-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Last Month</p>
-            <h4 className="text-2xl font-bold text-slate-700">
-              ₹{(sales?.lastMonth ?? 0).toLocaleString("en-IN")}
-            </h4>
-            <p className="text-xs text-slate-500 mt-1">
-              {(orders?.lastMonth ?? 0).toLocaleString("en-IN")} orders
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-full bg-slate-200 flex items-center justify-center">
-            <CalendarDays className="w-6 h-6 text-slate-500" />
-          </div>
-        </div>
-      </div>
+      ))}
     </div>
   );
-};
-
-export default SalesSummary;
+}

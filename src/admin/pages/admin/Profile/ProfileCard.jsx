@@ -226,7 +226,7 @@ function ProfileCard({ title }) {
             <button
               onClick={handleChangePassword}
               disabled={loading}
-              className="w-full rounded-md bg-blue-600 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-60"
+              className="admin-btn-primary w-full"
             >
               {loading ? "Updating..." : "Update Password"}
             </button>
@@ -236,7 +236,7 @@ function ProfileCard({ title }) {
 
       <div className="mt-6">
         <button
-          className="flex w-full items-center justify-center gap-2 rounded-md px-4 py-2 transition bg-red-500 text-white hover:bg-red-600 disabled:opacity-60"
+          className="admin-btn-danger w-full"
         >
           <Trash2 size={16} />
           Delete User

@@ -162,8 +162,7 @@ export default function Reviews() {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing || loading}
-            className="flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm rounded-lg border border-gray-300
-                       bg-white text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 shadow-sm w-full sm:w-auto"
+            className="admin-btn-secondary w-full sm:w-auto"
           >
             <RefreshCw size={15} className={refreshing || loading ? 'animate-spin' : ''} />
             <span>Refresh</span>

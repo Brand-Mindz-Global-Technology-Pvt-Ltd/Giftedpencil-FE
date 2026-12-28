@@ -18,7 +18,7 @@ const ExportButton = ({ data }) => {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 text-sm border border-slate-200 px-3 py-1.5 rounded-md text-slate-700 hover:bg-slate-50 transition-colors"
+        className="admin-btn-secondary"
       >
         Export
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />

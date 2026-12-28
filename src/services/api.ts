@@ -805,7 +805,7 @@ export const cartApi = {
       total_items: Number(cart?.total_items || 0),
       subtotal: Number(cart?.subtotal || 0),
       shipping_fee: Number(cart?.shipping_fee || 0),
-      free_shipping_threshold: Number(cart?.free_shipping_threshold || 499),
+      free_shipping_threshold: Number(cart?.free_shipping_threshold || 0),
       grand_total: Number(cart?.grand_total || 0),
       currency: String(cart?.currency || 'INR'),
     }
@@ -831,7 +831,7 @@ export const cartApi = {
         total_items: Number(cart?.total_items || 0),
         subtotal: Number(cart?.subtotal || 0),
         shipping_fee: Number(cart?.shipping_fee || 0),
-        free_shipping_threshold: Number(cart?.free_shipping_threshold || 499),
+        free_shipping_threshold: Number(cart?.free_shipping_threshold || 0),
         grand_total: Number(cart?.grand_total || 0),
         currency: String(cart?.currency || 'INR'),
       },
@@ -857,7 +857,7 @@ export const cartApi = {
         total_items: Number(cart?.total_items || 0),
         subtotal: Number(cart?.subtotal || 0),
         shipping_fee: Number(cart?.shipping_fee || 0),
-        free_shipping_threshold: Number(cart?.free_shipping_threshold || 499),
+        free_shipping_threshold: Number(cart?.free_shipping_threshold || 0),
         grand_total: Number(cart?.grand_total || 0),
         currency: String(cart?.currency || 'INR'),
       },
@@ -880,7 +880,7 @@ export const cartApi = {
         total_items: Number(cart?.total_items || 0),
         subtotal: Number(cart?.subtotal || 0),
         shipping_fee: Number(cart?.shipping_fee || 0),
-        free_shipping_threshold: Number(cart?.free_shipping_threshold || 499),
+        free_shipping_threshold: Number(cart?.free_shipping_threshold || 0),
         grand_total: Number(cart?.grand_total || 0),
         currency: String(cart?.currency || 'INR'),
       },
@@ -903,7 +903,7 @@ export const cartApi = {
         total_items: Number(cart?.total_items || 0),
         subtotal: Number(cart?.subtotal || 0),
         shipping_fee: Number(cart?.shipping_fee || 0),
-        free_shipping_threshold: Number(cart?.free_shipping_threshold || 499),
+        free_shipping_threshold: Number(cart?.free_shipping_threshold || 0),
         grand_total: Number(cart?.grand_total || 0),
         currency: String(cart?.currency || 'INR'),
       },
@@ -994,7 +994,7 @@ export const addressApi = {
       isDefault: Boolean(a.is_default !== undefined ? a.is_default : a.isDefault),
       addressLine: a.addressLine
         ? String(a.addressLine)
-        : `${a.house_details || a.street || ''}, ${a.street_area || a.colony || ''}, ${a.city || ''}, ${a.state || ''} – ${a.pincode || ''}`,
+        : `${a.house_details || a.street || ''}, ${a.street_area || a.colony || ''}, ${a.city || ''}, ${a.state || ''} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ ${a.pincode || ''}`,
       created_at: a.created_at ? String(a.created_at) : undefined,
       updated_at: a.updated_at ? String(a.updated_at) : undefined,
     }))
@@ -1030,7 +1030,7 @@ export const addressApi = {
       isDefault: Boolean(addr.is_default !== undefined ? addr.is_default : addr.isDefault),
       addressLine: addr.addressLine
         ? String(addr.addressLine)
-        : `${addr.house_details || addr.street || ''}, ${addr.street_area || addr.colony || ''}, ${addr.city || ''}, ${addr.state || ''} – ${addr.pincode || ''}`,
+        : `${addr.house_details || addr.street || ''}, ${addr.street_area || addr.colony || ''}, ${addr.city || ''}, ${addr.state || ''} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ ${addr.pincode || ''}`,
     }
   },
 
@@ -1064,7 +1064,7 @@ export const addressApi = {
       isDefault: Boolean(addr.is_default !== undefined ? addr.is_default : addr.isDefault),
       addressLine: addr.addressLine
         ? String(addr.addressLine)
-        : `${addr.house_details || addr.street || ''}, ${addr.street_area || addr.colony || ''}, ${addr.city || ''}, ${addr.state || ''} – ${addr.pincode || ''}`,
+        : `${addr.house_details || addr.street || ''}, ${addr.street_area || addr.colony || ''}, ${addr.city || ''}, ${addr.state || ''} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ ${addr.pincode || ''}`,
     }
   },
 
@@ -1157,6 +1157,10 @@ export interface BackendOrder {
   payment_method: string
   courier_name?: string
   tracking_number?: string
+  tracking_url?: string
+  estimated_delivery_date?: string
+  cancellation_reason?: string
+  cancelled_at?: string
   dispatched_at?: string
   delivered_at?: string
   created_at: string
@@ -1164,6 +1168,7 @@ export interface BackendOrder {
 }
 
 export interface CheckoutOrderPayload {
+  order_reference?: string
   address_id?: string
   customer_name?: string
   phone?: string
@@ -1267,6 +1272,18 @@ export const ordersApi = {
     })
     const order = raw?.data?.order || raw?.order || raw
     return order as BackendOrder
+  },
+
+  /**
+   * GET /api/orders/:id/invoice
+   * Get complete GST Tax Invoice payload for an authenticated customer's eligible paid order
+   */
+  async getOrderInvoice(orderId: string | number): Promise<BackendOrder> {
+    const raw = await apiRequest<any>(`/api/orders/${encodeURIComponent(String(orderId))}/invoice`, {
+      requireAuth: true,
+    })
+    const invoice = raw?.invoice || raw?.data?.invoice || raw?.order || raw
+    return invoice as BackendOrder
   },
 
   /**
@@ -1849,3 +1866,17 @@ export default {
   setStoredToken,
   removeStoredToken,
 }
+
+export const lifecycleApi = {
+  cancelOrder: async (orderId: string | number, reason: string) => apiRequest<any>(`/api/orders/${encodeURIComponent(String(orderId))}/cancel`, { method: 'POST', requireAuth: true, body: { reason } }),
+  listReturns: async () => {
+    const raw = await apiRequest<any>('/api/returns/my', { requireAuth: true });
+    return raw?.returns || raw?.data?.returns || [];
+  },
+  createReturn: async (orderId: string | number, reasonCode: string, reasonText?: string) => apiRequest<any>('/api/returns/create', { method: 'POST', requireAuth: true, body: { order_id: Number(orderId), reason_code: reasonCode, reason_text: reasonText || '' } }),
+  getRefundStatus: async (refundId: string | number) => apiRequest<any>(`/api/refunds/status/${encodeURIComponent(String(refundId))}`, { requireAuth: true }),
+  listRefunds: async () => {
+    const raw = await apiRequest<any>('/api/refunds/my', { requireAuth: true });
+    return raw?.refunds || raw?.data?.refunds || [];
+  },
+};

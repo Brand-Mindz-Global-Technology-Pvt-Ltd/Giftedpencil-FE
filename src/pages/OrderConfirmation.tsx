@@ -1,17 +1,22 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CheckCircle2, Package, MapPin, Calendar, ArrowRight, ShoppingBag } from 'lucide-react'
-import type { BackendOrder } from '../services/api'
+import { CheckCircle2, Package, MapPin, Calendar, ArrowRight, ShoppingBag, Download } from 'lucide-react'
+import { ordersApi, type BackendOrder } from '../services/api'
 import { resolveProductImage } from '../utils/productImages'
+import { downloadOrderInvoicePdf } from '../utils/invoicePdf'
 
 const OrderConfirmation: React.FC = () => {
   const location = useLocation()
   const navigate = useNavigate()
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false)
+  const [invoiceError, setInvoiceError] = useState<string | null>(null)
   const order = (location.state as { order?: BackendOrder } | null)?.order
   const paymentStatusLower = String(order?.payment_status || '')
     .trim()
     .toLowerCase()
   const isPaidOrder = paymentStatusLower === 'paid' || paymentStatusLower === 'captured'
+  const isCancelledOrder = String(order?.order_status || '').trim().toLowerCase() === 'cancelled'
+  const canDownloadInvoice = isPaidOrder && !isCancelledOrder
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -74,6 +79,22 @@ const OrderConfirmation: React.FC = () => {
   const customerName = shippingSnapshot?.customer_name || order.customer_name
   const addressLine = shippingSnapshot?.addressLine || order.address
   const phone = shippingSnapshot?.phone || order.phone
+
+  const handleDownloadInvoice = async () => {
+    if (isDownloadingInvoice || !canDownloadInvoice) return
+    setInvoiceError(null)
+    setIsDownloadingInvoice(true)
+    try {
+      const invoiceData = await ordersApi.getOrderInvoice(order.id || orderReference)
+      await downloadOrderInvoicePdf(invoiceData)
+    } catch (err: unknown) {
+      setInvoiceError(
+        err instanceof Error ? err.message : 'Unable to download tax invoice right now.'
+      )
+    } finally {
+      setIsDownloadingInvoice(false)
+    }
+  }
 
   return (
     <div className="order-confirmation-page" style={{ padding: '60px 20px 100px', backgroundColor: '#FDFBF7' }}>
@@ -277,7 +298,7 @@ const OrderConfirmation: React.FC = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13.5px', color: '#6A5E57' }}>
               <span>Delivery Fee</span>
               <span>
-                {Number(order.shipping_fee) === 0 ? 'FREE' : `₹${Number(order.shipping_fee).toLocaleString('en-IN')}`}
+                ₹{Number(order.shipping_fee).toLocaleString('en-IN')}
               </span>
             </div>
             <div
@@ -298,15 +319,59 @@ const OrderConfirmation: React.FC = () => {
           </div>
         </div>
 
+        {invoiceError && (
+          <div
+            role="alert"
+            style={{
+              marginBottom: '16px',
+              padding: '10px 14px',
+              borderRadius: '8px',
+              backgroundColor: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#991B1B',
+              fontSize: '13px',
+              textAlign: 'center',
+            }}
+          >
+            {invoiceError}
+          </div>
+        )}
+
         {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '14px', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', justifyContent: 'center' }}>
+          {canDownloadInvoice && (
+            <button
+              type="button"
+              onClick={handleDownloadInvoice}
+              disabled={isDownloadingInvoice}
+              style={{
+                padding: '12px 24px',
+                borderRadius: '8px',
+                backgroundColor: '#7E3540',
+                color: '#FFFFFF',
+                border: '1px solid #7E3540',
+                fontWeight: 600,
+                fontSize: '14px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: isDownloadingInvoice ? 'wait' : 'pointer',
+                opacity: isDownloadingInvoice ? 0.7 : 1,
+              }}
+            >
+              <Download size={16} />
+              <span>{isDownloadingInvoice ? 'Preparing PDF...' : 'Download Tax Invoice'}</span>
+            </button>
+          )}
+
           <Link
             to="/profile?tab=orders"
             style={{
               padding: '12px 24px',
               borderRadius: '8px',
-              backgroundColor: '#7E3540',
-              color: '#FFFFFF',
+              backgroundColor: canDownloadInvoice ? '#FFFFFF' : '#7E3540',
+              color: canDownloadInvoice ? '#7E3540' : '#FFFFFF',
+              border: '1px solid #7E3540',
               textDecoration: 'none',
               fontWeight: 600,
               fontSize: '14px',

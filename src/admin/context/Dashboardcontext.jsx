@@ -1,14 +1,14 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import api from "../api/axios.js";
 
 const SECTIONS = ["sales", "satisfaction", "volume", "revenue", "products"];
 
 const ENDPOINTS = {
-  sales:        { endpoint: "sales-summary",         delay: 50  },
-  satisfaction: { endpoint: "customer-satisfaction", delay: 50 },
-  volume:       { endpoint: "volume-service",        delay: 50 },
-  revenue:      { endpoint: "revenue",               delay: 50 },
-  products:     { endpoint: "top-products",          delay: 50 },
+  sales: "sales-summary",
+  satisfaction: "customer-satisfaction",
+  volume: "volume-service",
+  revenue: "revenue",
+  products: "top-products",
 };
 
 const DashboardContext = createContext(null);
@@ -20,27 +20,39 @@ export const DashboardProvider = ({ children }) => {
   const [data, setData] = useState(
     Object.fromEntries(SECTIONS.map((k) => [k, null]))
   );
+  const [errors, setErrors] = useState(
+    Object.fromEntries(SECTIONS.map((k) => [k, null]))
+  );
 
-  useEffect(() => {
-    const fetchSection = async (key) => {
-      const { endpoint, delay } = ENDPOINTS[key];
-      try {
-        const { data: json } = await api.get(`/api/admin/dashboard/${endpoint}`);
-        setTimeout(() => {
-          setData((d) => ({ ...d, [key]: json }));
-          setLoading((l) => ({ ...l, [key]: false }));
-        }, delay);
-      } catch (err) {
-        console.error(`[${key}] API error:`, err.response?.data?.message || err.message);
-        setTimeout(() => setLoading((l) => ({ ...l, [key]: false })), delay);
-      }
-    };
-
-    SECTIONS.forEach(fetchSection);
+  const fetchSection = useCallback(async (key) => {
+    const endpoint = ENDPOINTS[key];
+    setLoading((l) => ({ ...l, [key]: true }));
+    setErrors((e) => ({ ...e, [key]: null }));
+    try {
+      const { data: json } = await api.get(`/api/admin/dashboard/${endpoint}`);
+      setData((d) => ({ ...d, [key]: json }));
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || "Failed to load data.";
+      setErrors((e) => ({ ...e, [key]: msg }));
+    } finally {
+      setLoading((l) => ({ ...l, [key]: false }));
+    }
   }, []);
 
+  const refreshAll = useCallback(() => {
+    return Promise.all(SECTIONS.map((key) => fetchSection(key)));
+  }, [fetchSection]);
+
+  useEffect(() => {
+    void refreshAll();
+  }, [refreshAll]);
+
+  const isRefreshing = Object.values(loading).some(Boolean);
+
   return (
-    <DashboardContext.Provider value={{ loading, data }}>
+    <DashboardContext.Provider
+      value={{ loading, data, errors, isRefreshing, refreshAll, retrySection: fetchSection }}
+    >
       {children}
     </DashboardContext.Provider>
   );

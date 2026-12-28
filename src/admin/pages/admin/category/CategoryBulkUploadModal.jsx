@@ -221,7 +221,7 @@ export default function CategoryBulkUploadModal({
 
               <button
                 onClick={downloadTemplate}
-                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-colors shadow-sm hover:shadow w-full sm:w-auto justify-center"
+                className="admin-btn-secondary w-full sm:w-auto"
               >
                 <Download size={18} />
                 <span className="text-sm sm:text-base">Download</span>
@@ -255,7 +255,7 @@ export default function CategoryBulkUploadModal({
                   onChange={(e) => handleFileChange(e.target.files[0])}
                   className="hidden"
                 />
-                <span className="bg-[#162A78] hover:bg-[#1e3a9e] text-white px-6 py-3 rounded-lg cursor-pointer inline-flex items-center gap-2 font-medium transition-colors">
+                <span className="admin-btn-primary cursor-pointer">
                   <Upload size={18} />
                   Browse File
                 </span>
@@ -371,7 +371,7 @@ export default function CategoryBulkUploadModal({
         <div className="border-t border-gray-200 p-4 sm:p-5 bg-gray-50 flex flex-col sm:flex-row justify-end gap-3">
           <button 
             onClick={onClose} 
-            className="px-5 py-2.5 border-2 border-gray-300 hover:border-gray-400 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition-colors order-2 sm:order-1"
+            className="admin-btn-secondary order-2 sm:order-1"
           >
             Cancel
           </button>
@@ -379,7 +379,7 @@ export default function CategoryBulkUploadModal({
           <button
             onClick={handleUpload}
             disabled={!file || loading || previewData.length === 0}
-            className="px-5 py-2.5 bg-[#162A78] hover:bg-[#1e3a9e] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm hover:shadow flex items-center justify-center gap-2 order-1 sm:order-2"
+            className="admin-btn-primary order-1 sm:order-2"
           >
             {loading ? (
               <>

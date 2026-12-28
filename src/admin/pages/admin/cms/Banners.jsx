@@ -233,7 +233,7 @@ export default function Banners() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition"
+            className="admin-btn-primary"
           >
             <ImagePlus size={18} />
             Add New Banner
@@ -265,7 +265,7 @@ export default function Banners() {
               placeholder="Search by title, subtitle, or CTA text..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
             />
           </div>
           <button
@@ -281,7 +281,7 @@ export default function Banners() {
           <select
             value={activeFilter}
             onChange={(e) => handleFilterChange(e.target.value)}
-            className="border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
           >
             <option value="all">All Banners</option>
             <option value="active">Active Only</option>
@@ -334,7 +334,7 @@ export default function Banners() {
                   <button
                     type="button"
                     onClick={openCreateModal}
-                    className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition"
+                    className="admin-btn-primary"
                   >
                     <ImagePlus size={16} />
                     Add New Banner
@@ -351,9 +351,11 @@ export default function Banners() {
                     {index + 1}
                   </td>
                   <td className="px-4 py-3">
-                    <div
+                    <button
+                      type="button"
                       onClick={() => setPreviewBanner(b)}
-                      className="cursor-pointer group relative w-36 h-14 bg-gray-100 rounded-md overflow-hidden border border-gray-200 flex items-center justify-center"
+                      aria-label={`Preview ${b.title || "banner"}`}
+                      className="cursor-pointer group relative w-36 h-14 bg-gray-100 rounded-md overflow-hidden border border-gray-200 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#7E3540]"
                     >
                       <img
                         src={b.image}
@@ -364,10 +366,10 @@ export default function Banners() {
                           e.target.src = "https://via.placeholder.com/300x100?text=Banner+Image";
                         }}
                       />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-medium">
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition flex items-center justify-center text-white text-xs font-medium">
                         Preview
                       </div>
-                    </div>
+                    </button>
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-semibold text-gray-900">{b.title || "—"}</div>
@@ -413,7 +415,7 @@ export default function Banners() {
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => openEditModal(b)}
-                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition"
+                        className="p-1.5 text-[#7E3540] hover:bg-[#FFF7F1] rounded-md transition"
                         title="Edit Banner"
                       >
                         <Edit2 size={16} />
@@ -438,7 +440,7 @@ export default function Banners() {
 
       {/* ================= MODAL: ADD / EDIT BANNER ================= */}
       {modalOpen && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+        <div className="admin-portal fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
             {/* MODAL HEADER */}
             <div className="flex justify-between items-center px-6 py-4 border-b sticky top-0 bg-white z-10">
@@ -479,7 +481,7 @@ export default function Banners() {
                             className="w-full h-auto object-cover max-h-48"
                           />
                         </div>
-                        <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-sm font-medium transition">
+                        <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[#FFF7F1] text-[#7E3540] border border-[#7E3540]/40 hover:bg-[#FAECE0] rounded-lg text-sm font-medium transition">
                           <CloudUpload size={16} />
                           Replace Banner Image
                           <input
@@ -569,7 +571,7 @@ export default function Banners() {
                         <button
                           type="button"
                           onClick={applyCrop}
-                          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition"
+                          className="admin-btn-primary"
                         >
                           Apply Crop <ArrowRight size={16} />
                         </button>
@@ -599,7 +601,7 @@ export default function Banners() {
                       >
                         <Crop size={14} /> Adjust Crop
                       </button>
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 border rounded-lg text-xs font-medium text-blue-700 hover:bg-blue-50 cursor-pointer transition">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#7E3540]/40 bg-[#FFF7F1] rounded-lg text-xs font-medium text-[#7E3540] hover:bg-[#FAECE0] cursor-pointer transition">
                         <CloudUpload size={14} /> Choose Different Image
                         <input
                           type="file"
@@ -624,7 +626,7 @@ export default function Banners() {
                     placeholder="e.g. Premium Personalized Wooden Pens"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-3.5 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
                   />
                 </div>
 
@@ -637,7 +639,7 @@ export default function Banners() {
                     placeholder="e.g. Crafted with passion, customized for you"
                     value={subtitle}
                     onChange={(e) => setSubtitle(e.target.value)}
-                    className="w-full px-3.5 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
                   />
                 </div>
 
@@ -650,7 +652,7 @@ export default function Banners() {
                     placeholder="e.g. Shop Now"
                     value={ctaText}
                     onChange={(e) => setCtaText(e.target.value)}
-                    className="w-full px-3.5 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
                   />
                 </div>
 
@@ -663,7 +665,7 @@ export default function Banners() {
                     placeholder="e.g. /shop or https://..."
                     value={ctaLink}
                     onChange={(e) => setCtaLink(e.target.value)}
-                    className="w-full px-3.5 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
                   />
                 </div>
 
@@ -675,7 +677,7 @@ export default function Banners() {
                     type="number"
                     value={sortOrder}
                     onChange={(e) => setSortOrder(Number(e.target.value))}
-                    className="w-full px-3.5 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
                   />
                   <p className="text-xs text-gray-400 mt-1">Lower numbers appear first</p>
                 </div>
@@ -686,7 +688,7 @@ export default function Banners() {
                       type="checkbox"
                       checked={isActive}
                       onChange={(e) => setIsActive(e.target.checked)}
-                      className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                      className="w-4 h-4 text-[#7E3540] accent-[#7E3540] rounded border-gray-300 focus:ring-[#7E3540]"
                     />
                     <span className="text-sm font-medium text-gray-700">
                       Active (visible to visitors)
@@ -707,11 +709,7 @@ export default function Banners() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-medium text-white shadow-sm transition ${
-                    submitting
-                      ? "bg-blue-400 cursor-not-allowed"
-                      : "bg-blue-600 hover:bg-blue-700"
-                  }`}
+                  className="admin-btn-primary"
                 >
                   <CloudUpload size={18} />
                   {submitting ? "Saving..." : editingBanner ? "Save Changes" : "Create Banner"}
@@ -725,7 +723,7 @@ export default function Banners() {
 
       {/* ================= MODAL: PREVIEW BANNER ================= */}
       {previewBanner && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+        <div className="admin-portal fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-3xl rounded-2xl overflow-hidden shadow-2xl">
             <div className="flex justify-between items-center px-6 py-4 border-b">
               <h3 className="text-lg font-bold text-gray-900">

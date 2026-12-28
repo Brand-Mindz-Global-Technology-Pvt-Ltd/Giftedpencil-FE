@@ -77,7 +77,7 @@ const PaymentOrderSummary: React.FC = () => {
 
             <div className="payment-breakdown-row">
               <span className="payment-breakdown-label">Shipping</span>
-              <span className="payment-breakdown-value">{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
+              <span className="payment-breakdown-value">₹{shipping}</span>
             </div>
           </div>
 

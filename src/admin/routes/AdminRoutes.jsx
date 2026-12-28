@@ -14,15 +14,18 @@ const Customers = lazy(() => import("../pages/admin/Customers"));
 const ProductList = lazy(() => import("../pages/admin/products/ProductList"));
 const ProductCreate = lazy(() => import("../pages/admin/products/ProductCreate"));
 const OrderList = lazy(() => import("../pages/admin/orders/OrderList"));
+const OrderLifecycle = lazy(() => import("../pages/admin/OrderLifecycle"));
 const Inventory = lazy(() => import("../pages/admin/Inventory"));
 const HomeSlider = lazy(() => import("../pages/admin/cms/HomeSlider"));
 const Banners = lazy(() => import("../pages/admin/cms/Banners"));
 const Profile = lazy(() => import("../pages/admin/Profile/Profile"));
 const Setting = lazy(() => import("../pages/admin/Settings/Setting"));
-const Category = lazy(() => import("../pages/admin/category/Categorypage.jsx"));
 const Enquiries = lazy(() => import("../pages/admin/Enquiries"));
 const Reviews = lazy(() => import("../pages/admin/Reviews"));
 const Coupons = lazy(() => import("../pages/admin/Coupons"));
+const InvoiceHistory = lazy(() => import("../pages/admin/invoices/InvoiceHistory"));
+const OfflineSales = lazy(() => import("../pages/admin/invoices/OfflineSales"));
+const Account = lazy(() => import("../pages/admin/Account"));
 
 import { SliderProvider } from "../context/SliderContext";
 import { BannerProvider } from "../context/BannerContext";
@@ -67,9 +70,9 @@ export default function AdminRoutes() {
           </CustomerProvider>
 
         } />
-        <Route path="category" element={<Category />} />
         <Route path="products" element={<ProductList />} />
         <Route path="products/new" element={<ProductCreate />} />
+        <Route path="lifecycle" element={<OrderLifecycle />} />
         <Route path="orders" element={
           <OrderProvider>
             <OrderList />
@@ -91,6 +94,9 @@ export default function AdminRoutes() {
             <Inventory />
           </InventoryProvider>
         } />
+        <Route path="invoices" element={<InvoiceHistory />} />
+        <Route path="offline-sales" element={<OfflineSales />} />
+        <Route path="account" element={<Account />} />
         <Route path="coupons" element={
           <CouponProvider>
             <Coupons />

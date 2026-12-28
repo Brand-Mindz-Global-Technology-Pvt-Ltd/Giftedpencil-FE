@@ -41,7 +41,7 @@ interface CartContextType {
   couponLoading: boolean
   couponError: string | null
   applyCoupon: (code: string) => Promise<AppliedCoupon>
-  removeCoupon: () => void
+  removeCoupon: () => Promise<void>
   addToCart: (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => Promise<void>
   updateQuantity: (id: number | string, delta: number) => Promise<void>
   removeItem: (id: number | string) => Promise<void>
@@ -63,7 +63,7 @@ function mapBackendItemToFrontend(item: BackendCartItem): CartItem {
     productId: item.product_id,
     name: item.product_name,
     title: item.product_name,
-    subtitle: item.category || 'Plan • Reflect • Achieve',
+    subtitle: 'Plan • Reflect • Achieve',
     price: Number(item.unit_price),
     quantity: Number(item.quantity),
     image: resolveProductImage(item.image),
@@ -113,15 +113,13 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return items.reduce((sum, item) => sum + item.price * item.quantity, 0)
   })
   const [shipping, setShipping] = useState<number>(() => {
-    const calcSubtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
-    return calcSubtotal === 0 || calcSubtotal >= 499 ? 0 : 50
+    return 0
   })
   const [total, setTotal] = useState<number>(() => {
     const calcSubtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
-    const calcShipping = calcSubtotal === 0 || calcSubtotal >= 499 ? 0 : 50
-    return calcSubtotal + calcShipping
+    return calcSubtotal
   })
-  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(499)
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(0)
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [cartError, setCartError] = useState<string | null>(null)
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(() => {
@@ -155,13 +153,22 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [])
 
-  const removeCoupon = useCallback(() => {
-    ++couponRequestSeqRef.current
+  const removeCoupon = useCallback(async () => {
+    const couponSeq = ++couponRequestSeqRef.current
     persistCoupon(null)
     setCouponError(null)
-    setShipping(subtotal === 0 || subtotal >= freeShippingThreshold ? 0 : 50)
-    setTotal(subtotal + (subtotal === 0 || subtotal >= freeShippingThreshold ? 0 : 50))
-  }, [freeShippingThreshold, persistCoupon, subtotal])
+    try {
+      const summary = await cartApi.getCart()
+      if (couponSeq !== couponRequestSeqRef.current) return
+      setShipping(summary.shipping_fee)
+      setTotal(summary.grand_total)
+      setFreeShippingThreshold(summary.free_shipping_threshold || 0)
+    } catch {
+      if (couponSeq !== couponRequestSeqRef.current) return
+      setShipping(0)
+      setTotal(subtotal)
+    }
+  }, [persistCoupon, subtotal])
 
   const applyCoupon = useCallback(
     async (rawCode: string): Promise<AppliedCoupon> => {
@@ -224,7 +231,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setSubtotal(summary.subtotal)
     setShipping(summary.shipping_fee)
     setTotal(summary.grand_total)
-    setFreeShippingThreshold(summary.free_shipping_threshold || 499)
+    setFreeShippingThreshold(summary.free_shipping_threshold || 0)
 
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(mapped))

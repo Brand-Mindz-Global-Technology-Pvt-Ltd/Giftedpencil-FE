@@ -24,27 +24,20 @@
   --admin-text-primary: #1E293B;
   --admin-text-muted: #64748B;
   --admin-border: #FAECE0;
-  font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  line-height: 1.5;
-  -webkit-text-size-adjust: 100%;
   tab-size: 4;
   color: #1E293B;
   background-color: #FAF7F5;
 }
 
-.admin-root *,
-.admin-root *::before,
-.admin-root *::after {
-  box-sizing: border-box;
-  border-width: 0;
-  border-style: solid;
-  border-color: #e5e7eb;
-}
-
-.admin-root hr {
-  height: 0;
-  color: inherit;
-  border-top-width: 1px;
+.admin-root,
+.admin-portal {
+  font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: normal;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .admin-root h1,
@@ -52,85 +45,240 @@
 .admin-root h3,
 .admin-root h4,
 .admin-root h5,
-.admin-root h6 {
-  font-size: inherit;
-  font-weight: inherit;
-  margin: 0;
-}
-
-.admin-root p {
-  margin: 0;
-}
-
-.admin-root a {
-  color: inherit;
-  text-decoration: inherit;
-}
-
-.admin-root b,
-.admin-root strong {
-  font-weight: bolder;
-}
-
+.admin-root h6,
+.admin-root p,
+.admin-root span,
+.admin-root label,
+.admin-root th,
+.admin-root td,
+.admin-root a,
+.admin-root li,
 .admin-root button,
 .admin-root input,
-.admin-root optgroup,
 .admin-root select,
-.admin-root textarea {
+.admin-root textarea,
+.admin-portal h1,
+.admin-portal h2,
+.admin-portal h3,
+.admin-portal h4,
+.admin-portal h5,
+.admin-portal h6,
+.admin-portal p,
+.admin-portal span,
+.admin-portal label,
+.admin-portal th,
+.admin-portal td,
+.admin-portal a,
+.admin-portal li,
+.admin-portal button,
+.admin-portal input,
+.admin-portal select,
+.admin-portal textarea {
   font-family: inherit;
-  font-size: 100%;
-  font-weight: inherit;
-  line-height: inherit;
-  color: inherit;
-  margin: 0;
-  padding: 0;
 }
 
-.admin-root button,
-.admin-root select {
-  text-transform: none;
+.admin-root h1,
+.admin-root h2,
+.admin-portal h1,
+.admin-portal h2 {
+  letter-spacing: -0.01em;
 }
 
-.admin-root button,
-.admin-root [type='button'],
-.admin-root [type='reset'],
-.admin-root [type='submit'] {
-  -webkit-appearance: button;
-  background-color: transparent;
-  background-image: none;
+.admin-root .font-sans,
+.admin-root .font-mono,
+.admin-portal .font-sans,
+.admin-portal .font-mono {
+  font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
-.admin-root input::placeholder,
-.admin-root textarea::placeholder {
-  opacity: 1;
-  color: #9ca3af;
+@layer base {
+  :where(.admin-root, .admin-portal) *,
+  :where(.admin-root, .admin-portal) *::before,
+  :where(.admin-root, .admin-portal) *::after {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: #e5e7eb;
+  }
+
+  :where(.admin-root) hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+
+  :where(.admin-root) :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+    margin: 0;
+  }
+
+  :where(.admin-root) p {
+    margin: 0;
+  }
+
+  :where(.admin-root) a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  :where(.admin-root) :where(b, strong) {
+    font-weight: bolder;
+  }
+
+  :where(.admin-root, .admin-portal) :where(button, input, optgroup, select, textarea) {
+    font-family: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+  }
+
+  :where(.admin-root, .admin-portal) :where(button, select) {
+    text-transform: none;
+  }
+
+  :where(.admin-root, .admin-portal) :where(button, [type='button'], [type='reset'], [type='submit']) {
+    -webkit-appearance: button;
+    background-color: transparent;
+    background-image: none;
+  }
+
+  :where(.admin-root, .admin-portal) :where(input, textarea)::placeholder {
+    opacity: 1;
+    color: #9ca3af;
+  }
+
+  :where(.admin-root, .admin-portal) :where(button, [role="button"]) {
+    cursor: pointer;
+  }
+
+  :where(.admin-root, .admin-portal) :where(:disabled) {
+    cursor: default;
+  }
+
+  :where(.admin-root) :where(img, svg, video, canvas, audio, iframe, embed, object) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :where(.admin-root) :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
 }
 
-.admin-root button,
-.admin-root [role="button"] {
-  cursor: pointer;
-}
+@layer components {
+  .admin-btn-primary,
+  .admin-btn-secondary,
+  .admin-btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, box-shadow 150ms ease;
+  }
 
-.admin-root :disabled {
-  cursor: default;
-}
+  .admin-btn-primary {
+    border: 1px solid #7E3540;
+    background-color: #7E3540;
+    color: #FFFFFF;
+  }
 
-.admin-root img,
-.admin-root svg,
-.admin-root video,
-.admin-root canvas,
-.admin-root audio,
-.admin-root iframe,
-.admin-root embed,
-.admin-root object {
-  display: block;
-  vertical-align: middle;
-}
+  .admin-btn-primary:hover:not(:disabled) {
+    background-color: #672933;
+    border-color: #672933;
+    color: #FFFFFF;
+  }
 
-.admin-root img,
-.admin-root video {
-  max-width: 100%;
-  height: auto;
+  .admin-btn-primary:focus-visible,
+  .admin-btn-secondary:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(126, 53, 64, 0.28);
+  }
+
+  .admin-btn-secondary {
+    border: 1px solid #7E3540;
+    background-color: #FFFFFF;
+    color: #7E3540;
+  }
+
+  .admin-btn-secondary:hover:not(:disabled) {
+    background-color: #FFF7F1;
+    border-color: #672933;
+    color: #672933;
+  }
+
+  .admin-btn-danger {
+    border: 1px solid #DC2626;
+    background-color: #DC2626;
+    color: #FFFFFF;
+  }
+
+  .admin-btn-danger:hover:not(:disabled) {
+    background-color: #B91C1C;
+    border-color: #B91C1C;
+    color: #FFFFFF;
+  }
+
+  .admin-btn-danger:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28);
+  }
+
+  .admin-btn-primary:disabled,
+  .admin-btn-secondary:disabled,
+  .admin-btn-danger:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .admin-input,
+  .admin-select,
+  .admin-textarea {
+    width: 100%;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #1E293B;
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    padding: 8px 12px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .admin-input,
+  .admin-select {
+    min-height: 40px;
+  }
+
+  .admin-input:focus,
+  .admin-select:focus,
+  .admin-textarea:focus {
+    outline: none;
+    border-color: #7E3540;
+    box-shadow: 0 0 0 3px rgba(126, 53, 64, 0.15);
+  }
+
+  .admin-input:disabled,
+  .admin-select:disabled,
+  .admin-textarea:disabled {
+    background-color: #F3F4F6;
+    cursor: not-allowed;
+    opacity: 0.75;
+  }
 }
 
 .admin-root ol,

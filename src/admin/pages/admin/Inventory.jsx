@@ -275,7 +275,7 @@ export default function Inventory() {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={handleSearchKey}
                 className="h-10 w-full border border-gray-300 pl-9 pr-9 text-sm rounded-l-lg
-                           focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none"
+                           focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540] outline-none"
               />
               {searchTerm && (
                 <button
@@ -289,8 +289,7 @@ export default function Inventory() {
 
             <button
               onClick={commitSearch}
-              className="h-10 px-4 shrink-0 rounded-r-lg border border-l-0 border-gray-300
-                         bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+              className="admin-btn-primary !rounded-l-none shrink-0"
             >
               Search
             </button>
@@ -418,7 +417,7 @@ export default function Inventory() {
                       <td className="px-4 py-3 text-right">
                         <button
                           onClick={() => handleOpenModal(item)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#FFF7F1] text-[#7E3540] border border-[#7E3540]/40 rounded-lg hover:bg-[#FAECE0] transition-colors shadow-sm"
                         >
                           <Edit3 size={13} /> Update Stock
                         </button>
@@ -490,7 +489,7 @@ export default function Inventory() {
 
                   <button
                     onClick={() => handleOpenModal(item)}
-                    className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+                    className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium bg-[#FFF7F1] text-[#7E3540] border border-[#7E3540]/40 rounded-lg hover:bg-[#FAECE0] transition-colors"
                   >
                     <Edit3 size={13} /> Update Stock Quantity
                   </button>
@@ -549,7 +548,7 @@ export default function Inventory() {
                     key={n}
                     onClick={() => handlePageChange(n)}
                     className={`w-8 h-8 rounded-md border text-sm font-medium transition-colors ${
-                      currentPage === n ? 'bg-blue-600 text-white border-blue-600' : 'hover:bg-gray-50 text-gray-700'
+                      currentPage === n ? 'bg-[#7E3540] text-white border-[#7E3540]' : 'hover:bg-gray-50 text-gray-700'
                     }`}
                   >
                     {n}
@@ -641,7 +640,7 @@ export default function Inventory() {
                     step="1"
                     value={newStockVal}
                     onChange={handleStockInputChange}
-                    className="flex-1 text-center font-bold text-lg border-2 border-gray-300 rounded-lg py-2 focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
+                    className="flex-1 text-center font-bold text-lg border-2 border-gray-300 rounded-lg py-2 focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540] outline-none"
                     placeholder="0"
                     required
                   />
@@ -705,7 +704,7 @@ export default function Inventory() {
                 <button
                   type="submit"
                   disabled={updatingStock || Boolean(validationError)}
-                  className="flex-1 py-2 text-xs sm:text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-sm flex items-center justify-center gap-1.5 font-medium"
+                  className="admin-btn-primary flex-1"
                 >
                   {updatingStock ? <RefreshCw size={14} className="animate-spin" /> : null}
                   Save Stock Quantity

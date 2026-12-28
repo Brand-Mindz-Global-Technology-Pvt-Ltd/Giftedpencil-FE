@@ -101,7 +101,7 @@ const Setting = () => {
                 <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
                   <div
                     className={`flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-200 ${active === section.id
-                      ? "bg-blue-600 text-white shadow-xs shadow-blue-200"
+                      ? "bg-[#7E3540] text-white shadow-xs"
                       : "bg-gray-100 text-gray-600 group-hover:bg-gray-200"
                       }`}
                   >

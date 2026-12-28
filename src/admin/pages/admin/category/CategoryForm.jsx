@@ -165,7 +165,7 @@ const CategoryForm = ({ selectedCategory, onSuccess, onCancel }) => {
             <button
               type="button"
               onClick={handleBulkUploadClick}
-              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+              className="admin-btn-primary"
             >
               <Upload size={18} />
               Bulk Upload
@@ -191,7 +191,7 @@ const CategoryForm = ({ selectedCategory, onSuccess, onCancel }) => {
                 }));
               }}
               placeholder="e.g., Electronics"
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
             />
           </div>
 
@@ -206,7 +206,7 @@ const CategoryForm = ({ selectedCategory, onSuccess, onCancel }) => {
               value={formData.slug}
               onChange={handleChange}
               placeholder="auto-generated-slug"
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
             />
           </div>
 
@@ -219,7 +219,7 @@ const CategoryForm = ({ selectedCategory, onSuccess, onCancel }) => {
               name="parentId"
               value={formData.parentId}
               onChange={handleChange}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
             >
               <option value="">Create New Category</option>
               {flatCategories
@@ -322,7 +322,7 @@ const CategoryForm = ({ selectedCategory, onSuccess, onCancel }) => {
               value={formData.metaTitle}
               onChange={handleChange}
               placeholder="SEO Meta Title"
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540]"
             />
           </div>
 
@@ -332,7 +332,7 @@ const CategoryForm = ({ selectedCategory, onSuccess, onCancel }) => {
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+              className="admin-btn-primary flex-1"
             >
               {loading
                 ? "Processing..."

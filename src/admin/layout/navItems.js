@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   Users,
   ShoppingCart,
+  Truck,
   LayoutGrid,
   Package,
   Boxes,
@@ -9,6 +10,8 @@ import {
   MessageSquare,
   Star,
   Tag,
+  FileText,
+  Wallet,
 } from "lucide-react";
 
 export const navItems = [
@@ -29,6 +32,7 @@ export const navItems = [
     icon: Star,
     to: "/admin/reviews",
   },
+  { label: "Lifecycle", to: "/admin/lifecycle", icon: Truck },
   {
     label: "Enquiries",
     icon: MessageSquare,
@@ -36,6 +40,9 @@ export const navItems = [
   },
   { label: "Inventory", to: "/admin/inventory", icon: Boxes },
   { label: "Coupons", to: "/admin/coupons", icon: Tag },
+  { label: "Invoices", to: "/admin/invoices", icon: FileText },
+  { label: "Offline Sale", to: "/admin/offline-sales", icon: ShoppingCart },
+  { label: "Account", to: "/admin/account", icon: Wallet },
 
   {
     label: "CMS",

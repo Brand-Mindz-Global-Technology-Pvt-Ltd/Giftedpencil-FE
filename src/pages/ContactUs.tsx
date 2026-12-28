@@ -401,10 +401,10 @@ const ContactUs: React.FC = () => {
                   <div className="contact-info-content">
                     <h3 className="contact-info-title">Email Us</h3>
                     <a
-                      href="mailto:support@thegiftedpencil.com"
+                      href="mailto:thegiftedpencilteam@gmail.com"
                       className="contact-info-main"
                     >
-                      support@thegiftedpencil.com
+                      thegiftedpencilteam@gmail.com
                     </a>
                     <span className="contact-info-sub">We usually reply within 24 hours.</span>
                   </div>
@@ -417,8 +417,8 @@ const ContactUs: React.FC = () => {
                   </div>
                   <div className="contact-info-content">
                     <h3 className="contact-info-title">Call Us</h3>
-                    <a href="tel:+919876543210" className="contact-info-main">
-                      +91 98765 43210
+                    <a href="tel:+919789158073" className="contact-info-main">
+                      +91 97891 58073
                     </a>
                     <span className="contact-info-sub">Mon – Sat, 10:00 AM – 6:00 PM (IST)</span>
                   </div>

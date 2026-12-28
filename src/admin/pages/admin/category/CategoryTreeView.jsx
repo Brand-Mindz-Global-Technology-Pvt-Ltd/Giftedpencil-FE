@@ -126,7 +126,7 @@ const CategoryTreeView = ({
             <button
               onClick={handleRefresh}
               disabled={refreshing || loading}
-              className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-slate-200 transition disabled:opacity-50"
+              className="admin-btn-secondary"
             >
               <RefreshCw
                 size={16}
@@ -187,7 +187,7 @@ const CategoryTreeView = ({
           <button
             onClick={handlePrevPage}
             disabled={currentPage === 1}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm disabled:opacity-40"
+            className="admin-btn-secondary"
           >
             <ChevronLeft size={16} />
             Previous
@@ -196,7 +196,7 @@ const CategoryTreeView = ({
           <button
             onClick={handleNextPage}
             disabled={currentPage === totalPages}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm disabled:opacity-40"
+            className="admin-btn-secondary"
           >
             Next
             <ChevronRight size={16} />

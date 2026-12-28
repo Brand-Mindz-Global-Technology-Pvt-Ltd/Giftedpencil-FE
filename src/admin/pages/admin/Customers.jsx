@@ -248,7 +248,7 @@ export default function Customers() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={handleSearchKey}
                 className="h-10 w-full border border-gray-300 pl-9 pr-9 text-sm rounded-none
-                           focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none"
+                           focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540] outline-none"
               />
               {searchInput && (
                 <button
@@ -262,8 +262,7 @@ export default function Customers() {
 
             <button
               onClick={commitSearch}
-              className="h-10 px-4 shrink-0 rounded-r-lg border border-l-0 border-gray-300
-                         bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+              className="admin-btn-primary !rounded-l-none shrink-0"
             >
               Search
             </button>
@@ -473,7 +472,7 @@ export default function Customers() {
                               text-xs font-medium border transition-colors whitespace-nowrap
                               ${
                                 sort.field === field
-                                  ? 'bg-blue-600 text-white border-blue-600'
+                                  ? 'bg-[#7E3540] text-white border-[#7E3540]'
                                   : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
                               }`}
                 >
@@ -618,7 +617,7 @@ export default function Customers() {
                       onClick={() => handlePageChange(n)}
                       className={`w-8 h-8 rounded-md border text-sm font-medium transition-colors ${
                         currentPage === n
-                          ? 'bg-blue-600 text-white border-blue-600'
+                          ? 'bg-[#7E3540] text-white border-[#7E3540]'
                           : 'hover:bg-gray-50 text-gray-700'
                       }`}
                     >
@@ -883,7 +882,7 @@ export default function Customers() {
                   closeViewModal();
                   openEditDrawer(selectedCustomer);
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+                className="admin-btn-secondary"
               >
                 <Edit2 size={14} /> Edit Status
               </button>
@@ -965,7 +964,7 @@ export default function Customers() {
                     onChange={(e) => setForm({ ...form, status: e.target.value })}
                     required
                     className="w-full border-2 border-blue-300 rounded-lg p-2.5 text-sm bg-white outline-none
-                               focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                               focus:ring-2 focus:ring-[#7E3540]/20 focus:border-[#7E3540] outline-none"
                   >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
@@ -1001,8 +1000,7 @@ export default function Customers() {
                 <button
                   type="submit"
                   disabled={submitting || form.status === currentCustomer.status}
-                  className="flex-1 py-2.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700
-                             disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+                  className="admin-btn-primary flex-1"
                 >
                   {submitting ? 'Updating…' : 'Update Status'}
                 </button>

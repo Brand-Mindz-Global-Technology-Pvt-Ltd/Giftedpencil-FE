@@ -35,6 +35,11 @@ async function apiUpdateStatus(orderId, orderStatus) {
   return data;
 }
 
+async function apiSaveShipping(payload) {
+  const { data } = await api.post("/api/admin/shipping/create", payload);
+  return data;
+}
+
 async function apiCancelOrder(orderId, cancelReason = "") {
   const { data } = await api.post(`${API_BASE}/${orderId}/cancel`, { cancelReason });
   return data;
@@ -138,6 +143,19 @@ export const OrderProvider = ({ children }) => {
     }
   }, [patchLocal, showToast, loadOrders]);
 
+  const handleSaveShipping = useCallback(async (payload) => {
+    setUpdatingId(payload.order_id);
+    try {
+      const res = await apiSaveShipping(payload);
+      showToast("Shipping details saved.");
+      await loadOrders();
+      return res;
+    } catch (err) {
+      showToast(err.response?.data?.message || err.message || "Failed to save shipping details.", "error");
+      throw err;
+    } finally { setUpdatingId(null); }
+  }, [showToast, loadOrders]);
+
   const handleCancelOrder = useCallback(async (orderId, reason) => {
     setUpdatingId(orderId);
     try {
@@ -235,6 +253,7 @@ export const OrderProvider = ({ children }) => {
     loadOrders,
     handleStatusChange,
     handleCancelOrder,
+    handleSaveShipping,
     fetchOrderDetails,
     exportOrders,
     handleSearchChange,

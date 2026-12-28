@@ -256,7 +256,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUpload }) {
                             </div>
                             <button
                                 onClick={downloadTemplate}
-                                className="flex items-center gap-2 px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors shadow-md"
+                                className="admin-btn-secondary"
                             >
                                 <Download size={18} />
                                 Download Template
@@ -288,7 +288,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUpload }) {
                                     <p className="text-sm text-gray-500 mt-1">or</p>
                                 </div>
                                 <label className="cursor-pointer">
-                                    <div className="px-6 py-3 bg-[#162A78] hover:bg-[#1e3a9e] text-white rounded-lg font-medium transition-colors">
+                                    <div className="admin-btn-primary cursor-pointer">
                                         Browse Files
                                     </div>
                                     <input
@@ -440,7 +440,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUpload }) {
                     <div className="flex gap-3">
                         <button
                             onClick={handleClose}
-                            className="px-6 py-2.5 border-2 border-gray-300 hover:bg-gray-100 rounded-lg font-medium transition-colors"
+                            className="admin-btn-secondary"
                         >
                             Cancel
                         </button>
@@ -448,7 +448,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUpload }) {
                         <button
                             onClick={handleUpload}
                             disabled={!file || errors.length > 0 || loading}
-                            className="px-6 py-2.5 bg-[#162A78] hover:bg-[#1e3a9e] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-md flex items-center gap-2"
+                            className="admin-btn-primary"
                         >
                             {loading ? (
                                 <>

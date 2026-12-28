@@ -344,21 +344,7 @@ export default function ProductsPage() {
                 <div className="relative w-full sm:w-auto" ref={menuRef}>
                   <button
                     onClick={() => setOpenMenu(!openMenu)}
-                    className="
-            w-full sm:w-auto
-            flex items-center justify-center gap-2
-            h-11 px-6
-            rounded-xl
-            bg-[#162A78]
-            text-white text-sm font-semibold
-            shadow-sm
-            hover:bg-[#1e3494]
-            hover:shadow-md
-            active:scale-[0.97]
-            transition-all duration-200
-            flex-shrink-0
-            whitespace-nowrap
-          "
+                    className="admin-btn-primary w-full sm:w-auto"
                   >
                     Add Product
                     <ChevronDown
@@ -469,14 +455,16 @@ export default function ProductsPage() {
                     />
 
                     <div className="absolute top-3 right-3 flex flex-col gap-2
-                        opacity-0 group-hover:opacity-100 transition z-10">
+                        opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition z-10">
                       <button
+                        type="button"
+                        aria-label={`Edit ${p.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setEditingId(p.id || p._id);
                           setOpenModal(true);
                         }}
-                        className="p-2 bg-white rounded-full shadow hover:bg-blue-50 text-blue-600"
+                        className="p-2 bg-white rounded-full shadow hover:bg-[#FFF7F1] text-[#7E3540]"
                         title="Edit Product"
                       >
                         <Pencil size={15} />
@@ -723,7 +711,7 @@ export default function ProductsPage() {
                           setOpenViewModal(false);
                           setOpenModal(true);
                         }}
-                        className="flex-1 h-10 rounded-lg bg-[#162A78] text-white hover:opacity-90 font-medium text-sm"
+                        className="admin-btn-primary flex-1"
                       >
                         Edit Product
                       </button>
@@ -748,7 +736,7 @@ export default function ProductsPage() {
 
                       <button
                         onClick={() => setOpenViewModal(false)}
-                        className="h-10 px-4 rounded-lg border font-medium text-sm hover:bg-gray-50"
+                        className="admin-btn-secondary"
                       >
                         Close
                       </button>
@@ -773,7 +761,7 @@ export default function ProductsPage() {
           flex items-center justify-center
           rounded-full border
           text-gray-600
-          hover:bg-[#162A78] hover:text-white
+          hover:bg-[#7E3540] hover:text-white
           transition
           disabled:opacity-40 disabled:cursor-not-allowed
         "
@@ -796,7 +784,7 @@ export default function ProductsPage() {
           flex items-center justify-center
           rounded-full border
           text-gray-600
-          hover:bg-[#162A78] hover:text-white
+          hover:bg-[#7E3540] hover:text-white
           transition
           disabled:opacity-40 disabled:cursor-not-allowed
         "
@@ -867,7 +855,7 @@ function Input({ label, value, onChange, select, options = [] }) {
         <select
           value={value}
           onChange={onChange}
-          className="w-full border rounded px-4 py-2"
+          className="admin-input"
         >
           <option value="">Select</option>
           {options.map((o) => (
@@ -880,7 +868,7 @@ function Input({ label, value, onChange, select, options = [] }) {
         <input
           value={value}
           onChange={onChange}
-          className="w-full border rounded px-4 py-2"
+          className="admin-input"
         />
       )}
     </div>

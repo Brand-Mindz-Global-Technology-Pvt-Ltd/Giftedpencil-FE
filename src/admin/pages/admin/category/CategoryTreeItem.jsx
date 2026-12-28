@@ -39,17 +39,21 @@ const CategoryTreeItem = ({
           <span className="text-sm font-medium text-slate-800">{cat.name}</span>
         </div>
 
-        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
           <button
+            type="button"
+            aria-label={`Edit ${cat.name}`}
             onClick={(e) => {
               e.stopPropagation();
               onSelect(cat);
             }}
-            className="p-1.5 hover:bg-blue-50 rounded-md transition-colors"
+            className="p-1.5 hover:bg-[#FFF7F1] rounded-md transition-colors"
           >
-            <Pencil size={15} className="text-blue-600" />
+            <Pencil size={15} className="text-[#7E3540]" />
           </button>
           <button
+            type="button"
+            aria-label={`Delete ${cat.name}`}
             onClick={(e) => onDelete(cat, e)}
             className="p-1.5 hover:bg-red-50 rounded-md transition-colors"
           >
@@ -95,17 +99,21 @@ const CategoryTreeItem = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                 <button
+                  type="button"
+                  aria-label={`Edit ${child.name}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     onSelect(child);
                   }}
-                  className="p-1.5 hover:bg-blue-50 rounded-md transition-colors"
+                  className="p-1.5 hover:bg-[#FFF7F1] rounded-md transition-colors"
                 >
-                  <Pencil size={14} className="text-blue-600" />
+                  <Pencil size={14} className="text-[#7E3540]" />
                 </button>
                 <button
+                  type="button"
+                  aria-label={`Delete ${child.name}`}
                   onClick={(e) => onDelete(child, e)}
                   className="p-1.5 hover:bg-red-50 rounded-md transition-colors"
                 >

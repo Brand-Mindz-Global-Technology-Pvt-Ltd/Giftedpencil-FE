@@ -563,7 +563,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
               <button
                 type="button"
                 onClick={handleAddFeature}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#162A78]/10 text-[#162A78] text-xs font-semibold hover:bg-[#162A78]/20 transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7F1] text-[#7E3540] border border-[#7E3540]/40 text-xs font-semibold hover:bg-[#FAECE0] transition-all"
               >
                 <Plus size={14} /> Add Feature
               </button>
@@ -648,8 +648,9 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
                   )}
                   <button
                     type="button"
+                    aria-label={`Remove image ${index + 1}`}
                     onClick={() => handleRemoveImage(index)}
-                    className="absolute top-1.5 right-1.5 p-1 rounded-full bg-red-600 text-white opacity-0 group-hover:opacity-100 transition-opacity shadow"
+                    className="absolute top-1.5 right-1.5 p-1 rounded-full bg-red-600 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity shadow"
                     title="Remove image"
                   >
                     <Trash2 size={13} />
@@ -679,7 +680,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
             type="button"
             onClick={handleClose}
             disabled={submitting}
-            className="h-11 px-6 rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-all"
+            className="admin-btn-secondary"
           >
             Cancel
           </button>
@@ -687,7 +688,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
           <button
             type="submit"
             disabled={submitting}
-            className="h-11 px-8 rounded-xl bg-[#162A78] text-white text-sm font-semibold shadow hover:bg-[#1e3494] active:scale-[0.98] transition-all flex items-center gap-2 disabled:opacity-50"
+            className="admin-btn-primary"
           >
             {submitting ? (
               <>

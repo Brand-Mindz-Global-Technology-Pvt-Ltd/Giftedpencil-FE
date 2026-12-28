@@ -273,7 +273,7 @@ export default function Coupons() {
           </div>
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition"
+            className="admin-btn-primary"
           >
             Search
           </button>
@@ -398,7 +398,7 @@ export default function Coupons() {
       {/* Add / Edit Modal */}
       {modalOpen &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="admin-portal fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200">
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
                 <h2 className="text-lg font-bold text-slate-900">
@@ -569,14 +569,14 @@ export default function Coupons() {
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="admin-btn-secondary"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-5 py-2 rounded-xl bg-[#7E3540] text-white text-sm font-semibold hover:bg-[#672933] disabled:opacity-50"
+                    className="admin-btn-primary"
                   >
                     {submitting ? "Saving..." : editingCoupon ? "Update Coupon" : "Create Coupon"}
                   </button>

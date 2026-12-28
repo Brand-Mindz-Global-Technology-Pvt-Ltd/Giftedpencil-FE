@@ -253,7 +253,7 @@ function TermsSettings() {
               <button
                 onClick={handleEdit}
                 type="button"
-                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                className="admin-btn-primary"
               >
                 Edit Content
               </button>
@@ -283,7 +283,7 @@ function TermsSettings() {
                 value={termsData.title}
                 onChange={(e) => setTermsData({ ...termsData, title: e.target.value })}
                 disabled={!isEditing}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-[#7E3540] focus:border-[#7E3540] focus:outline-none text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
                 required
               />
             </div>
@@ -324,7 +324,7 @@ function TermsSettings() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  className="admin-btn-primary"
                 >
                   {loading ? 'Saving...' : 'Save Changes'}
                 </button>

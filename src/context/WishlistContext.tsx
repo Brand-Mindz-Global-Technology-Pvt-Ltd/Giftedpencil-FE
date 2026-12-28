@@ -69,7 +69,7 @@ function mapBackendWishlistItemToFrontend(item: BackendWishlistItem): WishlistIt
     id: item.id || `WISH-${item.product_id}`,
     productId: Number(item.product_id),
     title: item.title || item.name || item.product_name || 'The Gifted Pencil',
-    description: item.category ? `${item.category} • Mindful Journal` : undefined,
+    description: 'Mindful Journal',
     price: Number(item.price || 0),
     originalPrice: item.original_price ? Number(item.original_price) : undefined,
     discountPercent: discountVal,

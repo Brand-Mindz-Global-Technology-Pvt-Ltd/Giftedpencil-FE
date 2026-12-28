@@ -128,7 +128,12 @@ const PaymentResult: React.FC = () => {
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
               <button
                 type="button"
-                onClick={() => navigate('/payment', { replace: true })}
+                onClick={() =>
+                  navigate('/payment', {
+                    replace: true,
+                    state: orderReference ? { retryOrderReference: orderReference } : undefined,
+                  })
+                }
                 style={{
                   flex: 1,
                   padding: '12px 16px',
