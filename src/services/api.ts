@@ -784,6 +784,17 @@ export interface BackendCartSummary {
   free_shipping_threshold: number
   grand_total: number
   currency: string
+  coupon?: {
+    coupon_code: string
+    discount_type: 'percentage' | 'fixed' | 'shipping'
+    shipping_discount_method: 'fixed' | 'percentage' | 'free_shipping' | null
+    discount_value: number
+    product_discount_amount: number
+    shipping_discount_amount: number
+    updated_subtotal: number
+    shipping_fee: number
+    final_payable_amount: number
+  }
 }
 
 export interface CartResponseEnvelope {
@@ -797,8 +808,9 @@ export const cartApi = {
    * GET /api/cart
    * Retrieves server-calculated cart summary for authenticated user or guest session
    */
-  async getCart(): Promise<BackendCartSummary> {
-    const raw = await apiRequest<any>('/api/cart')
+  async getCart(couponCode?: string | null): Promise<BackendCartSummary> {
+    const query = couponCode ? `?coupon_code=${encodeURIComponent(couponCode)}` : ''
+    const raw = await apiRequest<any>(`/api/cart${query}`)
     const cart = raw?.cart || raw?.data?.cart || raw
     return {
       items: Array.isArray(cart?.items) ? cart.items : [],
@@ -808,6 +820,17 @@ export const cartApi = {
       free_shipping_threshold: Number(cart?.free_shipping_threshold || 0),
       grand_total: Number(cart?.grand_total || 0),
       currency: String(cart?.currency || 'INR'),
+      coupon: cart?.coupon ? {
+        coupon_code: String(cart.coupon.coupon_code || ''),
+        discount_type: cart.coupon.discount_type,
+        shipping_discount_method: cart.coupon.shipping_discount_method || null,
+        discount_value: Number(cart.coupon.discount_value || 0),
+        product_discount_amount: Number(cart.coupon.product_discount_amount || 0),
+        shipping_discount_amount: Number(cart.coupon.shipping_discount_amount || 0),
+        updated_subtotal: Number(cart.coupon.updated_subtotal || 0),
+        shipping_fee: Number(cart.coupon.shipping_fee || 0),
+        final_payable_amount: Number(cart.coupon.final_payable_amount || 0),
+      } : undefined,
     }
   },
 
@@ -1307,7 +1330,7 @@ export interface PayuInitiateResponse {
 }
 
 export interface PayuVerifyResponse {
-  status: 'PAID' | 'FAILED' | 'PENDING'
+  status: 'PAID' | 'FAILED' | 'CANCELLED' | 'PENDING'
   order_reference: string
   order_status: string
   payment_status: string
@@ -1320,9 +1343,12 @@ export interface CouponValidateResponse {
   valid: boolean
   coupon_id?: number
   coupon_code: string
-  discount_type: 'percentage' | 'fixed'
+  discount_type: 'percentage' | 'fixed' | 'shipping'
   discount_value: number
+  shipping_discount_method?: 'fixed' | 'percentage' | 'free_shipping' | null
   discount_amount: number
+  product_discount_amount?: number
+  shipping_discount_amount: number
   subtotal: number
   updated_subtotal: number
   shipping_fee: number

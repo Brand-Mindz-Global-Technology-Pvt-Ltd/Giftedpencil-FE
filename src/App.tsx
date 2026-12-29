@@ -89,11 +89,9 @@ function App() {
               <Route
                 path="/payment-result"
                 element={
-                  <ProtectedRoute>
-                    <Layout>
-                      <PaymentResult />
-                    </Layout>
-                  </ProtectedRoute>
+                  <Layout>
+                    <PaymentResult />
+                  </Layout>
                 }
               />
               <Route path="/checkout" element={<Navigate to="/payment" replace />} />

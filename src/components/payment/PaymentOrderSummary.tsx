@@ -75,6 +75,10 @@ const PaymentOrderSummary: React.FC = () => {
               </div>
             )}
 
+            {appliedCoupon && (appliedCoupon.shippingDiscountAmount ?? 0) > 0 && (
+              <div className="payment-breakdown-row"><span className="payment-breakdown-label">Shipping discount ({appliedCoupon.code})</span><span className="payment-breakdown-value" style={{ color: '#065F46', fontWeight: 600 }}>-₹{(appliedCoupon.shippingDiscountAmount ?? 0).toLocaleString('en-IN')}</span></div>
+            )}
+
             <div className="payment-breakdown-row">
               <span className="payment-breakdown-label">Shipping</span>
               <span className="payment-breakdown-value">₹{shipping}</span>

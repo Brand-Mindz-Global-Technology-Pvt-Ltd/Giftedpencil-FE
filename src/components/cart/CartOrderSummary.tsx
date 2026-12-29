@@ -120,6 +120,10 @@ const CartOrderSummary = ({
           </div>
         )}
 
+        {appliedCoupon && (appliedCoupon.shippingDiscountAmount ?? 0) > 0 && (
+          <div className="summary-row cart-discount-row"><span className="summary-label">Shipping discount ({appliedCoupon.code})</span><span className="summary-value" style={{ color: '#065F46', fontWeight: 600 }}>-₹{(appliedCoupon.shippingDiscountAmount ?? 0).toFixed(2)}</span></div>
+        )}
+
         <div className="summary-row">
           <span className="summary-label">Shipping</span>
           <span className="summary-value">

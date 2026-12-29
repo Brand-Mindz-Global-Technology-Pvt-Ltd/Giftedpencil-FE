@@ -19,9 +19,11 @@ export interface CartItem {
 
 export interface AppliedCoupon {
   code: string
-  discountType: 'percentage' | 'fixed'
+  discountType: 'percentage' | 'fixed' | 'shipping'
   discountValue: number
   discountAmount: number
+  shippingDiscountAmount?: number
+  shippingDiscountMethod?: 'fixed' | 'percentage' | 'free_shipping' | null
   updatedSubtotal: number
   shippingFee: number
   finalPayableAmount: number
@@ -189,6 +191,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             discountType: res.discount_type,
             discountValue: res.discount_value,
             discountAmount: res.discount_amount,
+            shippingDiscountAmount: res.shipping_discount_amount,
+            shippingDiscountMethod: res.shipping_discount_method,
             updatedSubtotal: res.updated_subtotal,
             shippingFee: res.shipping_fee,
             finalPayableAmount: res.final_payable_amount,
@@ -200,13 +204,15 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           discountType: res.discount_type,
           discountValue: res.discount_value,
           discountAmount: res.discount_amount,
+          shippingDiscountAmount: res.shipping_discount_amount,
+          shippingDiscountMethod: res.shipping_discount_method,
           updatedSubtotal: res.updated_subtotal,
           shippingFee: res.shipping_fee,
           finalPayableAmount: res.final_payable_amount,
           message: res.message,
         }
         persistCoupon(next)
-        setShipping(res.shipping_fee)
+        setShipping(res.shipping_fee - res.shipping_discount_amount)
         setTotal(res.final_payable_amount)
         return next
       } catch (err: unknown) {
@@ -246,6 +252,21 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         persistCoupon(null)
         setCouponError(null)
       }
+    } else if (summary.coupon) {
+      const next: AppliedCoupon = {
+        code: summary.coupon.coupon_code,
+        discountType: summary.coupon.discount_type,
+        discountValue: summary.coupon.discount_value,
+        discountAmount: summary.coupon.product_discount_amount,
+        shippingDiscountAmount: summary.coupon.shipping_discount_amount,
+        shippingDiscountMethod: summary.coupon.shipping_discount_method,
+        updatedSubtotal: summary.coupon.updated_subtotal,
+        shippingFee: summary.coupon.shipping_fee,
+        finalPayableAmount: summary.coupon.final_payable_amount,
+        message: `Coupon ${summary.coupon.coupon_code} applied.`,
+      }
+      persistCoupon(next)
+      setCouponError(null)
     } else if (activeCode) {
       const couponSeq = ++couponRequestSeqRef.current
       const cartSeq = seq
@@ -264,13 +285,15 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             discountType: res.discount_type,
             discountValue: res.discount_value,
             discountAmount: res.discount_amount,
+            shippingDiscountAmount: res.shipping_discount_amount,
+            shippingDiscountMethod: res.shipping_discount_method,
             updatedSubtotal: res.updated_subtotal,
             shippingFee: res.shipping_fee,
             finalPayableAmount: res.final_payable_amount,
             message: res.message,
           }
           persistCoupon(next)
-          setShipping(res.shipping_fee)
+          setShipping(res.shipping_fee - res.shipping_discount_amount)
           setTotal(res.final_payable_amount)
           setCouponError(null)
         })
@@ -300,7 +323,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const seq = ++latestSyncSeqRef.current
     setCartError(null)
     try {
-      const summary = await cartApi.getCart()
+      const summary = await cartApi.getCart(appliedCouponCodeRef.current)
       applyCartSummary(summary, seq)
     } catch (err: unknown) {
       if (seq === latestSyncSeqRef.current) {
@@ -337,7 +360,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const initCart = async () => {
       try {
-        const summary = await cartApi.getCart()
+        const summary = await cartApi.getCart(appliedCouponCodeRef.current)
         if (isMounted) {
           applyCartSummary(summary, seq)
         }

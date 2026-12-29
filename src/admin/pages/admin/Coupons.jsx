@@ -45,6 +45,7 @@ export default function Coupons() {
   const [code, setCode] = useState("");
   const [discountType, setDiscountType] = useState("percentage");
   const [discountValue, setDiscountValue] = useState("");
+  const [shippingDiscountMethod, setShippingDiscountMethod] = useState("fixed");
   const [minOrderAmount, setMinOrderAmount] = useState("0");
   const [maxDiscountAmount, setMaxDiscountAmount] = useState("");
   const [startsAt, setStartsAt] = useState("");
@@ -81,6 +82,7 @@ export default function Coupons() {
     setCode("");
     setDiscountType("percentage");
     setDiscountValue("");
+    setShippingDiscountMethod("fixed");
     setMinOrderAmount("0");
     setMaxDiscountAmount("");
     setStartsAt("");
@@ -97,6 +99,7 @@ export default function Coupons() {
     setCode(coupon.code || "");
     setDiscountType(coupon.discount_type || "percentage");
     setDiscountValue(String(coupon.discount_value ?? ""));
+    setShippingDiscountMethod(coupon.shipping_discount_method || "fixed");
     setMinOrderAmount(String(coupon.min_order_amount ?? 0));
     setMaxDiscountAmount(coupon.max_discount_amount !== null && coupon.max_discount_amount !== undefined ? String(coupon.max_discount_amount) : "");
     setStartsAt(toInputDateTime(coupon.starts_at));
@@ -116,10 +119,10 @@ export default function Coupons() {
     }
 
     const dv = Number(discountValue);
-    if (!Number.isFinite(dv) || dv <= 0) {
+    if (!Number.isFinite(dv) || (discountType === "shipping" && shippingDiscountMethod === "free_shipping" ? dv !== 0 : dv <= 0)) {
       return "Discount value must be greater than zero.";
     }
-    if (discountType === "percentage" && dv > 100) {
+    if ((discountType === "percentage" || (discountType === "shipping" && shippingDiscountMethod === "percentage")) && dv > 100) {
       return "Percentage discount cannot exceed 100%.";
     }
 
@@ -173,6 +176,7 @@ export default function Coupons() {
     const payload = {
       code: code.trim().toUpperCase(),
       discount_type: discountType,
+      shipping_discount_method: discountType === "shipping" ? shippingDiscountMethod : null,
       discount_value: Number(discountValue),
       min_order_amount: minOrderAmount === "" ? 0 : Number(minOrderAmount),
       max_discount_amount: maxDiscountAmount === "" ? null : Number(maxDiscountAmount),
@@ -339,12 +343,16 @@ export default function Coupons() {
                     <td className="px-4 py-3 text-slate-700">
                       {coupon.discount_type === "percentage"
                         ? `${coupon.discount_value}%${
-                            coupon.max_discount_amount ? ` (Max ₹${coupon.max_discount_amount})` : ""
+                            coupon.max_discount_amount ? ` (Max \u20B9${coupon.max_discount_amount})` : ""
                           }`
-                        : `₹${Number(coupon.discount_value).toFixed(2)} Fixed`}
+                        : coupon.discount_type === "shipping"
+                          ? coupon.shipping_discount_method === "free_shipping"
+                            ? "Shipping Discount - Free Shipping"
+                            : `Shipping Discount - ${coupon.shipping_discount_method === "percentage" ? `${coupon.discount_value}%` : `\u20B9${Number(coupon.discount_value).toFixed(2)}`} ${coupon.shipping_discount_method === "percentage" ? "Percentage" : "Fixed Amount"}`
+                          : `\u20B9${Number(coupon.discount_value).toFixed(2)} Fixed`}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
-                      ₹{Number(coupon.min_order_amount || 0).toFixed(2)}
+                      {"\u20B9"}{Number(coupon.min_order_amount || 0).toFixed(2)}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       {formatDisplayDate(coupon.expires_at)}
@@ -446,19 +454,40 @@ export default function Coupons() {
                       className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#7E3540]"
                     >
                       <option value="percentage">Percentage (%)</option>
-                      <option value="fixed">Fixed Amount (₹)</option>
+                      <option value="fixed">Fixed Amount {"\u20B9"}</option>
+                      <option value="shipping">Shipping Discount</option>
                     </select>
                   </div>
+                  {discountType === "shipping" && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Shipping Discount Method *
+                      </label>
+                      <select
+                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#7E3540]"
+                        value={shippingDiscountMethod}
+                        onChange={(e) => {
+                          setShippingDiscountMethod(e.target.value);
+                          if (e.target.value === "free_shipping") setDiscountValue("0");
+                        }}
+                      >
+                        <option value="fixed">Fixed Amount {"\u20B9"}</option>
+                        <option value="percentage">Percentage (%)</option>
+                        <option value="free_shipping">Free Shipping</option>
+                      </select>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Discount Value *
+                      {discountType === "shipping" ? (shippingDiscountMethod === "fixed" ? "Shipping Discount Amount (\u20B9) *" : shippingDiscountMethod === "percentage" ? "Shipping Discount Percentage (%) *" : "Discount Value") : "Discount Value *"}
                     </label>
                     <input
                       type="number"
                       step="0.01"
-                      min="0.01"
-                      max={discountType === "percentage" ? "100" : undefined}
+                      min={discountType === "shipping" && shippingDiscountMethod === "free_shipping" ? "0" : "0.01"}
+                      max={discountType === "percentage" || (discountType === "shipping" && shippingDiscountMethod === "percentage") ? "100" : undefined}
+                      disabled={discountType === "shipping" && shippingDiscountMethod === "free_shipping"}
                       value={discountValue}
                       onChange={(e) => setDiscountValue(e.target.value)}
                       required
@@ -468,7 +497,7 @@ export default function Coupons() {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Minimum Order Value (₹)
+                      Minimum Order Value {"\u20B9"}
                     </label>
                     <input
                       type="number"

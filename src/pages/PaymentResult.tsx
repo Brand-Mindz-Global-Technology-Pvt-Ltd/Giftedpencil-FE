@@ -1,13 +1,16 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, XCircle, Clock, Loader2, RefreshCw } from 'lucide-react'
 import { payuApi, type PayuVerifyResponse } from '../services/api'
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
 
 const PaymentResult: React.FC = () => {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { refreshCart } = useCart()
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
+  const autoRedirectTimerRef = useRef<number | null>(null)
 
   const orderReference = (searchParams.get('order_reference') || '').trim()
   const [loading, setLoading] = useState<boolean>(true)
@@ -45,8 +48,45 @@ const PaymentResult: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    if (isAuthLoading) return
+
+    if (!isAuthenticated) {
+      setResult({
+        status: 'CANCELLED',
+        order_reference: orderReference,
+        order_status: 'Cancelled',
+        payment_status: 'FAILED',
+        amount: 0,
+        message: 'Payment was cancelled or abandoned.'
+      })
+      setLoading(false)
+      return
+    }
+
     verifyOrder()
-  }, [verifyOrder])
+  }, [verifyOrder, isAuthenticated, isAuthLoading, orderReference])
+
+  useEffect(() => {
+    if (result?.status !== 'FAILED' && result?.status !== 'CANCELLED') return
+
+    autoRedirectTimerRef.current = window.setTimeout(() => {
+      navigate('/', { replace: true })
+    }, 2000)
+
+    return () => {
+      if (autoRedirectTimerRef.current !== null) {
+        window.clearTimeout(autoRedirectTimerRef.current)
+        autoRedirectTimerRef.current = null
+      }
+    }
+  }, [result?.status, navigate])
+
+  const clearAutoRedirect = () => {
+    if (autoRedirectTimerRef.current !== null) {
+      window.clearTimeout(autoRedirectTimerRef.current)
+      autoRedirectTimerRef.current = null
+    }
+  }
 
   return (
     <div style={{ minHeight: '65vh', backgroundColor: '#FAF7F5', padding: '64px 16px' }}>
@@ -116,24 +156,25 @@ const PaymentResult: React.FC = () => {
               My Orders
             </button>
           </div>
-        ) : result?.status === 'FAILED' ? (
+        ) : result?.status === 'FAILED' || result?.status === 'CANCELLED' ? (
           <div>
             <XCircle size={54} color="#DC2626" style={{ margin: '0 auto 14px' }} />
             <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#7F1D1D', marginBottom: '6px' }}>
               Payment Failed
             </h2>
             <p style={{ fontSize: '14px', color: '#4E4440', marginBottom: '18px' }}>
-              {result.message || 'Your payment could not be completed. No amount has been confirmed.'}
+              {result.message || (result.status === 'CANCELLED' ? 'Payment was cancelled or abandoned.' : 'Your payment could not be completed. No amount has been confirmed.')}
             </p>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  clearAutoRedirect()
                   navigate('/payment', {
                     replace: true,
                     state: orderReference ? { retryOrderReference: orderReference } : undefined,
                   })
-                }
+                }}
                 style={{
                   flex: 1,
                   padding: '12px 16px',
@@ -150,7 +191,10 @@ const PaymentResult: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/cart', { replace: true })}
+                onClick={() => {
+                  clearAutoRedirect()
+                  navigate('/', { replace: true })
+                }}
                 style={{
                   flex: 1,
                   padding: '12px 16px',
@@ -163,7 +207,7 @@ const PaymentResult: React.FC = () => {
                   cursor: 'pointer',
                 }}
               >
-                Back to Cart
+                Exit
               </button>
             </div>
           </div>
