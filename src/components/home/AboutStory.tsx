@@ -80,7 +80,7 @@ const AboutStory = () => {
                 <Star size={22} strokeWidth={1.8} />
               </div>
               <div className="about-highlight-text">
-                <span className="about-highlight-value">Since 2024</span>
+                <span className="about-highlight-value">Since 2026</span>
                 <span className="about-highlight-label">Growing Together</span>
               </div>
             </div>

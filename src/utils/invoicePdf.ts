@@ -23,6 +23,8 @@ type OrderWithOptionalInvoiceFields = BackendOrder & {
     logo?: string
     gstin?: string
     tax_enabled?: boolean
+    authorizedSignatory?: string
+    signatory_name?: string
     bankDetails?: {
       bankName?: string
       accountName?: string
@@ -32,6 +34,11 @@ type OrderWithOptionalInvoiceFields = BackendOrder & {
     }
   }
   invoice_source?: 'online' | 'offline'
+  shipping_discount_amount?: number | string | null
+  customer_gstin?: string | null
+  gstin?: string | null
+  invoice_date?: string | null
+  due_date?: string | null
 }
 
 interface EmbeddedJpeg {
@@ -509,10 +516,24 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
   let page = new PdfPageBuilder()
   pages.push(page)
 
-  // Header band
-  page.rect(0, 0, PAGE_WIDTH, 108, { fill: CREAM_BG })
+  // Header band. Keep company details in a wrapped right-side column so they cannot
+  // extend into the logo/tagline area.
+  const companyDetails = [
+    [business.address, business.state].filter(Boolean).join(', '),
+    business.phone,
+    business.email,
+    business.gstin ? `GSTIN: ${business.gstin}` : '',
+  ].filter((detail): detail is string => Boolean(detail))
+  const companyDetailLines = companyDetails.flatMap((detail) => wrapText(detail, 42))
+  const headerInvoiceNumber = fullOrder.invoice_number ? String(fullOrder.invoice_number) : 'Not issued'
+  const headerOrderReference = fullOrder.order_reference || String(fullOrder.id)
+  const headerOrderId = fullOrder.order_reference && String(fullOrder.id) && fullOrder.order_reference !== String(fullOrder.id)
+    ? `${fullOrder.order_reference} (#${fullOrder.id})`
+    : headerOrderReference
+  const headerHeight = Math.max(122, 100 + Math.max(1, companyDetailLines.length) * 10 + 12)
+  page.rect(0, 0, PAGE_WIDTH, headerHeight, { fill: CREAM_BG })
   page.rect(0, 0, PAGE_WIDTH, 3.5, { fill: BURGUNDY })
-  page.line(0, 108, PAGE_WIDTH, 108, BORDER, 1)
+  page.line(0, headerHeight, PAGE_WIDTH, headerHeight, BORDER, 1)
 
   if (logoJpeg) {
     const logoWidth = 104
@@ -536,37 +557,38 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     })
   }
 
-  page.text('TAX INVOICE', PAGE_WIDTH - MARGIN_X, 46, {
+  page.text('TAX INVOICE', PAGE_WIDTH - MARGIN_X, 40, {
     font: 'F2',
     size: 19,
     color: BURGUNDY,
     align: 'right',
   })
-  page.text(businessName, PAGE_WIDTH - MARGIN_X, 66, {
+  page.text(`Invoice No.: ${headerInvoiceNumber}`, PAGE_WIDTH - MARGIN_X, 56, {
+    font: 'F2',
+    size: 7.2,
+    color: CHARCOAL,
+    align: 'right',
+  })
+  page.text(`Order ID: ${headerOrderId}`, PAGE_WIDTH - MARGIN_X, 68, {
+    font: 'F2',
+    size: 7.2,
+    color: CHARCOAL,
+    align: 'right',
+  })
+  page.text(businessName, PAGE_WIDTH - MARGIN_X, 86, {
     font: 'F2',
     size: 9.5,
     color: CHARCOAL,
     align: 'right',
   })
-  page.text(
-    [
-      business.address,
-      business.state,
-      business.phone,
-      business.email,
-      business.gstin ? `GSTIN: ${business.gstin}` : '',
-    ]
-      .filter(Boolean)
-      .join(' | '),
-    PAGE_WIDTH - MARGIN_X,
-    81,
-    {
+  companyDetailLines.forEach((line, index) => {
+    page.text(line, PAGE_WIDTH - MARGIN_X, 100 + index * 10, {
       font: 'F1',
       size: 8,
       color: MUTED,
       align: 'right',
-    }
-  )
+    })
+  })
 
   // Customer & Order metadata cards
   const customerName =
@@ -575,34 +597,44 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     fullOrder.customer_name ||
     'Customer'
   const addressLines = buildAddressLines(fullOrder)
+  const billingGstin = (fullOrder.delivery_address as any)?.gstin || (fullOrder.delivery_address_snapshot as any)?.gstin || fullOrder.customer_gstin || fullOrder.gstin || ''
+  const shippingDiscountAmount = Number(fullOrder.shipping_discount_amount || 0)
+  if (billingGstin) addressLines.push(`GSTIN: ${billingGstin}`)
+  const signatory = business.authorizedSignatory || business.signatory_name || ''
 
-  const orderReference = fullOrder.order_reference || String(fullOrder.id)
-  const invoiceNumberValue = fullOrder.invoice_number
-    ? String(fullOrder.invoice_number)
-    : 'Not issued'
-  const orderIdDisplay =
-    fullOrder.order_reference && String(fullOrder.id) && fullOrder.order_reference !== String(fullOrder.id)
-      ? `${fullOrder.order_reference} (#${fullOrder.id})`
-      : orderReference
-
+  const { items: gstItems, summary: gstSummary, words: amountWords } = resolveInvoiceGst(fullOrder)
+  const deliveryAddress = fullOrder.delivery_address || fullOrder.delivery_address_snapshot || {}
+  const itemQuantity = gstItems.reduce((total, item) => total + (Number(item.quantity ?? item.qty) || 0), 0) || 1
+  const paymentStatus = String(fullOrder.payment_status || '').trim()
+  const terms = ['paid', 'captured', 'success', 'successful'].includes(paymentStatus.toLowerCase())
+    ? 'Paid in full'
+    : paymentStatus || '-'
+  const placeOfSupply = [
+    gstSummary.place_of_supply,
+    (deliveryAddress as any)?.country || (fullOrder as any).country,
+  ].filter(Boolean).join(', ') || '-'
   const metaRows: Array<[string, string]> = [
-    ['Invoice No.:', invoiceNumberValue],
-    ['Order ID:', orderIdDisplay],
-    ['Order Date:', formatInvoiceDate(fullOrder.created_at)],
+    ['Invoice date:', formatInvoiceDate(fullOrder.invoice_date || fullOrder.created_at)],
   ]
-  if (fullOrder.order_status) {
-    metaRows.push(['Order Status:', fullOrder.order_status])
+  if (fullOrder.due_date) {
+    metaRows.push(['Due date:', formatInvoiceDate(fullOrder.due_date)])
   }
-  if (fullOrder.payment_method) {
-    metaRows.push(['Payment Method:', fullOrder.payment_method])
-  }
-  if (fullOrder.payment_status) {
-    metaRows.push(['Payment Status:', fullOrder.payment_status])
-  }
+  metaRows.push(
+    ['Terms:', terms],
+    ['Order status:', fullOrder.order_status || '-'],
+    ['Items:', String(itemQuantity)],
+    ['Grand total:', `INR ${Number(gstSummary.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`],
+  )
 
-  const cardTop = 126
+  const metaRowsWithLines = metaRows.map(([label, value]) => ({
+    label,
+    value,
+    valueSize: label === 'Grand total:' ? 9.6 : 8.8,
+    highlight: label === 'Grand total:',
+  }))
+  const cardTop = headerHeight + 18
   const leftCardH = 44 + Math.max(1, addressLines.length) * 13.5 + 10
-  const rightCardH = 34 + metaRows.length * 16 + 10
+  const rightCardH = 34 + metaRowsWithLines.length * 16 + 10
   const cardH = Math.max(leftCardH, rightCardH)
 
   page.rect(MARGIN_X, cardTop, 250, cardH, {
@@ -635,27 +667,31 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     stroke: BORDER,
     lineWidth: 0.75,
   })
-  page.text('ORDER DETAILS', rightCardX + 12, cardTop + 19, {
+  page.text('INVOICE DETAILS', rightCardX + 12, cardTop + 19, {
     font: 'F2',
     size: 8,
     color: BURGUNDY,
   })
-  metaRows.forEach(([label, val], idx) => {
-    const rowY = cardTop + 38 + idx * 16
-    page.text(label, rightCardX + 12, rowY, {
+  let metaCursorY = cardTop + 38
+  metaRowsWithLines.forEach(({ label, value, valueSize, highlight }) => {
+    page.text(label, rightCardX + 12, metaCursorY, {
       font: 'F1',
       size: 8.8,
       color: MUTED,
     })
-    page.text(val, rightCardX + rightCardW - 12, rowY, {
+    page.text(value, rightCardX + rightCardW - 12, metaCursorY, {
       font: 'F2',
-      size: 8.8,
-      color: CHARCOAL,
+      size: valueSize,
+      color: highlight ? BURGUNDY : CHARCOAL,
       align: 'right',
     })
+    metaCursorY += 16
   })
-
-  const { items: gstItems, summary: gstSummary, words: amountWords } = resolveInvoiceGst(fullOrder)
+  page.text(`Place of supply: ${placeOfSupply}`, rightCardX + 12, metaCursorY + 2, {
+    font: 'F1',
+    size: 8.2,
+    color: MUTED,
+  })
   const isIntraState = gstSummary.supply_type === 'intra_state'
   const isInterState = gstSummary.supply_type === 'inter_state'
   const gstHeaderLabel = isIntraState ? 'CGST / SGST' : isInterState ? 'IGST (18%)' : 'GST (18%)'
@@ -729,8 +765,14 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
 
   // Totals & GST Breakup block
   const summaryRows: Array<{ label: string; value: string }> = [
-    { label: 'Taxable Value', value: formatInr(gstSummary.taxable_subtotal) },
+    { label: 'Subtotal', value: formatInr(gstSummary.gross_subtotal) },
   ]
+
+  if (gstSummary.discount_amount > 0) {
+    summaryRows.push({ label: 'Product Discount', value: '-' + formatInr(gstSummary.discount_amount) })
+  }
+
+  summaryRows.push({ label: 'Taxable Value', value: formatInr(gstSummary.taxable_subtotal) })
 
   if (isIntraState) {
     summaryRows.push({ label: 'CGST (9%)', value: formatInr(gstSummary.cgst_amount) })
@@ -746,13 +788,9 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     value: gstSummary.shipping_fee === 0 ? 'Free (Rs. 0.00)' : formatInr(gstSummary.shipping_fee),
   })
 
-  if (gstSummary.discount_amount > 0) {
-    summaryRows.push({
-      label: 'Discount (applied)',
-      value: `-${formatInr(gstSummary.discount_amount)}`,
-    })
+  if (shippingDiscountAmount > 0) {
+    summaryRows.push({ label: 'Shipping Discount', value: '-' + formatInr(shippingDiscountAmount) })
   }
-
   const summaryBoxHeight = 16 + summaryRows.length * 16 + 30
   if (cursorTop + 18 + summaryBoxHeight + 52 > 775) {
     page = new PdfPageBuilder()
@@ -845,7 +883,15 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     color: CHARCOAL,
     align: 'right',
   })
-  page.text('Authorized Signatory', PAGE_WIDTH - MARGIN_X, sigTop + 22, {
+  if (signatory) {
+    page.text(signatory, PAGE_WIDTH - MARGIN_X, sigTop + 12, {
+      font: 'F2',
+      size: 8.5,
+      color: CHARCOAL,
+      align: 'right',
+    })
+  }
+  page.text(signatory ? 'Authorized Signatory' : '', PAGE_WIDTH - MARGIN_X, sigTop + 26, {
     font: 'F1',
     size: 8,
     color: MUTED,
