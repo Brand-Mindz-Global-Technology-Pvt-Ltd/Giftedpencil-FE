@@ -592,6 +592,11 @@ export const authApi = {
 /**
  * Product & Catalog Types matching modular backend contract
  */
+export interface ProductDetailItem {
+  label: string
+  value: string
+}
+
 export interface ProductData {
   id: number
   slug: string
@@ -610,7 +615,32 @@ export interface ProductData {
   category?: string
   features?: string[]
   whats_inside?: string[]
-  specifications?: Record<string, string>
+  specifications?: Record<string, string> | ProductDetailItem[]
+  product_details?: ProductDetailItem[]
+}
+
+function normalizeProductDetailsList(
+  rawDetails: unknown,
+  rawSpecs: unknown
+): ProductDetailItem[] {
+  const source = rawDetails !== undefined && rawDetails !== null ? rawDetails : rawSpecs
+  if (Array.isArray(source)) {
+    return source
+      .map((item) => ({
+        label: item && typeof item === 'object' ? String((item as any).label ?? '').trim() : '',
+        value: item && typeof item === 'object' ? String((item as any).value ?? '').trim() : '',
+      }))
+      .filter((item) => item.label.length > 0 && item.value.length > 0)
+  }
+  if (source && typeof source === 'object') {
+    return Object.entries(source as Record<string, unknown>)
+      .map(([k, v]) => ({
+        label: String(k).trim(),
+        value: String(v ?? '').trim(),
+      }))
+      .filter((item) => item.label.length > 0 && item.value.length > 0)
+  }
+  return []
 }
 
 export interface ProductsQueryOptions {
@@ -703,6 +733,7 @@ export const productsApi = {
       features: Array.isArray(p.features) ? p.features.map(String) : undefined,
       whats_inside: Array.isArray(p.whats_inside) ? p.whats_inside.map(String) : undefined,
       specifications: p.specifications && typeof p.specifications === 'object' ? p.specifications : undefined,
+      product_details: normalizeProductDetailsList(p.product_details, p.specifications),
     }))
 
     const paginationData = rawData?.data?.pagination || rawData?.pagination || {}
@@ -751,6 +782,7 @@ export const productsApi = {
       features: Array.isArray(productItem.features) ? productItem.features.map(String) : undefined,
       whats_inside: Array.isArray(productItem.whats_inside) ? productItem.whats_inside.map(String) : undefined,
       specifications: productItem.specifications && typeof productItem.specifications === 'object' ? productItem.specifications : undefined,
+      product_details: normalizeProductDetailsList(productItem.product_details, productItem.specifications),
     }
   },
 

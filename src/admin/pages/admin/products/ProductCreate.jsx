@@ -44,6 +44,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
   const [shortDescription, setShortDescription] = useState("");
   const [features, setFeatures] = useState([]);
   const [whatsInside, setWhatsInside] = useState([]);
+  const [productDetails, setProductDetails] = useState([]);
   const [images, setImages] = useState([]);
 
   // System & Metadata State
@@ -116,6 +117,25 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
         setWhatsInside([]);
       }
 
+      // Product Details (structured specifications)
+      if (Array.isArray(p.product_details) && p.product_details.length > 0) {
+        setProductDetails(
+          p.product_details.map((row) => ({
+            label: String(row?.label ?? ""),
+            value: String(row?.value ?? ""),
+          }))
+        );
+      } else if (p.specifications && typeof p.specifications === "object" && !Array.isArray(p.specifications)) {
+        setProductDetails(
+          Object.entries(p.specifications).map(([label, value]) => ({
+            label: String(label ?? ""),
+            value: String(value ?? ""),
+          }))
+        );
+      } else {
+        setProductDetails([]);
+      }
+
       // Images
       const imgList = (p.images && p.images.length > 0) ? p.images : (p.image ? [p.image] : []);
       setImages(
@@ -160,6 +180,28 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
 
   const handleRemoveWhatsInside = (index) => {
     setWhatsInside(whatsInside.filter((_, i) => i !== index));
+  };
+
+  // Product Details (label/value specification) handlers
+  const handleAddProductDetail = () => {
+    setProductDetails([...productDetails, { label: "", value: "" }]);
+  };
+
+  const handleProductDetailChange = (index, field, value) => {
+    const updated = productDetails.map((row, i) =>
+      i === index ? { ...row, [field]: value } : row
+    );
+    setProductDetails(updated);
+    if (errors.productDetails) {
+      setErrors({ ...errors, productDetails: undefined });
+    }
+  };
+
+  const handleRemoveProductDetail = (index) => {
+    setProductDetails(productDetails.filter((_, i) => i !== index));
+    if (errors.productDetails) {
+      setErrors({ ...errors, productDetails: undefined });
+    }
   };
 
   // Multiple image upload handler
@@ -244,6 +286,19 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
       newErrors.stock = "A valid stock quantity (0 or more) is required";
     }
 
+    // 5. Optional: Product Details (ignore completely empty rows; reject partially completed rows)
+    const cleanedProductDetails = [];
+    for (const row of productDetails) {
+      const label = typeof row?.label === "string" ? row.label.trim() : "";
+      const value = typeof row?.value === "string" ? row.value.trim() : "";
+      if (!label && !value) continue;
+      if (!label || !value) {
+        newErrors.productDetails = "Each Product Details row must have both a label and a value.";
+        break;
+      }
+      cleanedProductDetails.push({ label, value });
+    }
+
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
@@ -315,6 +370,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
         subtitle: edition.trim() || null,
         features: cleanedFeatures,
         whats_inside: cleanedWhatsInside,
+        product_details: cleanedProductDetails,
         images: finalImageUrls,
         image: finalImageUrls.length > 0 ? finalImageUrls[0] : null,
       };
@@ -705,6 +761,68 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* ================= SECTION 3B: PRODUCT DETAILS (OPTIONAL SPECIFICATIONS) ================= */}
+          <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                <BookOpen size={18} className="text-[#162A78]" />
+                <h3>Product Details <span className="text-gray-400 font-normal lowercase">(optional)</span></h3>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddProductDetail}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7F1] text-[#7E3540] border border-[#7E3540]/40 text-xs font-semibold hover:bg-[#FAECE0] transition-all"
+              >
+                <Plus size={14} /> Add Detail
+              </button>
+            </div>
+
+            <p className="text-xs text-gray-500">
+              Add structured product specifications such as Size, Pages, Paper Quality, Binding, or Material. Leave empty if not applicable.
+            </p>
+
+            {productDetails.length === 0 ? (
+              <div className="border border-dashed border-gray-200 rounded-xl p-6 text-center text-xs text-gray-400 bg-gray-50/50">
+                No details added yet. Click &quot;+ Add Detail&quot; to add specification rows.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {productDetails.map((row, index) => (
+                  <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-center">
+                    <input
+                      type="text"
+                      value={row.label}
+                      onChange={(e) => handleProductDetailChange(index, "label", e.target.value)}
+                      placeholder="e.g. Size"
+                      className="h-10 px-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#162A78] focus:ring-2 focus:ring-[#162A78]/20 transition-all outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={row.value}
+                      onChange={(e) => handleProductDetailChange(index, "value", e.target.value)}
+                      placeholder="e.g. A5"
+                      className="h-10 px-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#162A78] focus:ring-2 focus:ring-[#162A78]/20 transition-all outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveProductDetail(index)}
+                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors justify-self-start sm:justify-self-auto"
+                      title="Remove detail"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {errors.productDetails && (
+              <p className="text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle size={13} /> {errors.productDetails}
+              </p>
+            )}
           </div>
 
           {/* ================= SECTION 4: PRODUCT IMAGES (OPTIONAL MULTIPLE) ================= */}

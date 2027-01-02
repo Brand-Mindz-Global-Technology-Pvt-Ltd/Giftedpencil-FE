@@ -4237,6 +4237,44 @@ body {
   margin: 0;
 }
 
+.product-details-specs-list {
+  margin: 0;
+  padding: 0;
+}
+
+.product-details-specs-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  padding: 11px 0;
+  border-bottom: 1px solid #EDE2D8;
+}
+
+.product-details-specs-row:first-child {
+  padding-top: 2px;
+}
+
+.product-details-specs-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.product-details-specs-label {
+  margin: 0;
+  color: #6A5E57;
+  font-weight: 500;
+  text-align: left;
+}
+
+.product-details-specs-value {
+  margin: 0;
+  color: #252020;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: break-word;
+}
+
 /* Product Details Verified Reviews */
 .product-details-rating-pill {
   display: inline-flex;

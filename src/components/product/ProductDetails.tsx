@@ -13,7 +13,7 @@ import {
 } from '../../services/api'
 import { resolveProductImages } from '../../utils/productImages'
 
-const detailTabs = ['Description', 'Features', "What's Inside", 'Additional information'] as const
+const detailTabs = ['Description', 'Features', "What's Inside", 'Product Details'] as const
 type DetailTab = (typeof detailTabs)[number]
 
 interface ProductDetailsProps {
@@ -459,10 +459,6 @@ const ProductDetailsContent = ({
                 {actionMessage}
               </p>
             )}
-
-            <p className="product-details-note">
-              Free delivery on select orders. Standard dispatch within 2-4 business days.
-            </p>
           </div>
         </section>
 
@@ -494,6 +490,20 @@ const ProductDetailsContent = ({
               ? product.whats_inside.map((w) => String(w).trim()).filter(Boolean)
               : [];
 
+            const productDetailsList = (() => {
+              if (Array.isArray(product.product_details) && product.product_details.length > 0) {
+                return product.product_details
+                  .map((d) => ({ label: String(d?.label ?? '').trim(), value: String(d?.value ?? '').trim() }))
+                  .filter((d) => d.label && d.value);
+              }
+              if (product.specifications && !Array.isArray(product.specifications) && typeof product.specifications === 'object') {
+                return Object.entries(product.specifications)
+                  .map(([k, v]) => ({ label: String(k).trim(), value: String(v ?? '').trim() }))
+                  .filter((d) => d.label && d.value);
+              }
+              return [];
+            })();
+
             const availableTabs: DetailTab[] = ['Description'];
             if (featuresList.length > 0) {
               availableTabs.push('Features');
@@ -501,8 +511,8 @@ const ProductDetailsContent = ({
             if (whatsInsideList.length > 0) {
               availableTabs.push("What's Inside");
             }
-            if (product.specifications && Object.keys(product.specifications).length > 0) {
-              availableTabs.push('Additional information');
+            if (productDetailsList.length > 0) {
+              availableTabs.push('Product Details');
             }
 
             const currentTab = availableTabs.includes(activeTab) ? activeTab : 'Description';
@@ -560,17 +570,16 @@ const ProductDetailsContent = ({
                     </div>
                   )}
 
-                  {currentTab === 'Additional information' &&
-                    product.specifications &&
-                    Object.keys(product.specifications).length > 0 && (
-                      <div className="product-details-tab-text">
-                        {Object.entries(product.specifications).map(([key, val]) => (
-                          <p key={key}>
-                            <strong>{key}:</strong> {val}
-                          </p>
-                        ))}
-                      </div>
-                    )}
+                  {currentTab === 'Product Details' && productDetailsList.length > 0 && (
+                    <dl className="product-details-specs-list">
+                      {productDetailsList.map((spec, idx) => (
+                        <div key={`${spec.label}-${idx}`} className="product-details-specs-row">
+                          <dt className="product-details-specs-label">{spec.label}</dt>
+                          <dd className="product-details-specs-value">{spec.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                 </div>
               </>
             );
