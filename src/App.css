@@ -2694,26 +2694,32 @@ body {
   position: relative;
   background-color: var(--color-cream);
   background-size: cover;
-  background-position: right center;
+  background-position: right top;
   background-repeat: no-repeat;
-  min-height: 480px;
+  min-height: clamp(500px, 39.5vw, 620px);
   display: flex;
   align-items: center;
   overflow: hidden;
+}
+
+.hero-banner .parallax-bg-layer {
+  top: 0;
+  height: 100%;
+  background-position: right top;
 }
 
 .hero-banner-inner {
   max-width: 1320px;
   width: 100%;
   margin: 0 auto;
-  padding: 56px 40px;
+  padding: 56px 40px 56px 76px;
   display: flex;
   align-items: center;
   box-sizing: border-box;
 }
 
 .hero-banner-content {
-  max-width: 480px;
+  max-width: 520px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2744,10 +2750,10 @@ body {
 
 .hero-heading {
   font-family: var(--font-serif);
-  font-size: 52px;
+  font-size: 58px;
   font-weight: 600;
   color: #1a2213;
-  line-height: 1.15;
+  line-height: 1.13;
   letter-spacing: -0.01em;
   margin: 0;
 }
@@ -2777,12 +2783,12 @@ body {
 
 .hero-description {
   font-family: var(--font-main);
-  font-size: 16px;
+  font-size: 17.5px;
   font-weight: 400;
   color: var(--color-text-body);
-  line-height: 1.6;
-  margin: 18px 0 26px 0;
-  max-width: 400px;
+  line-height: 1.62;
+  margin: 20px 0 28px 0;
+  max-width: 440px;
 }
 
 .hero-cta-wrapper {
@@ -4396,6 +4402,10 @@ body {
 
   .hero-heading {
     font-size: 42px;
+  }
+
+  .hero-description {
+    font-size: 16px;
   }
 
   /* Tablet AboutStory */
