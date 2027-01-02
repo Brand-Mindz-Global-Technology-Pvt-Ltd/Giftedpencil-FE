@@ -11,7 +11,7 @@ import {
   ChevronDown,
   Loader2,
 } from 'lucide-react'
-import heroBannerImg from '../assets/Home/Hero-banner.png'
+import heroBannerImg from '../assets/Home/Hero-banner-1.png'
 import CTA from '../components/home/CTA'
 import { contactApi } from '../services/api'
 
@@ -432,10 +432,8 @@ const ContactUs: React.FC = () => {
                   <div className="contact-info-content">
                     <h3 className="contact-info-title">Our Office</h3>
                     <div className="contact-info-address">
-                      <p className="contact-info-address-line">The Gifted Pencil</p>
-                      <p className="contact-info-address-line">No. 42, Paperleaf Avenue,</p>
                       <p className="contact-info-address-line">
-                        Bengaluru, Karnataka – 560001, India
+                        OMR, Chennai - 600100, Tamil Nadu
                       </p>
                     </div>
                   </div>

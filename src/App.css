@@ -11121,27 +11121,45 @@ body {
   width: 100%;
   position: relative;
   background-color: var(--color-cream);
-  background-size: cover;
-  background-position: right center;
-  background-repeat: no-repeat;
-  min-height: 500px;
+  min-height: clamp(426px, 33.333vw, 640px);
   display: flex;
   align-items: center;
   overflow: hidden;
 }
 
+.about-hero-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 247, 241, 0.72) 0%,
+    rgba(255, 247, 241, 0.42) 34%,
+    rgba(255, 247, 241, 0) 56%
+  );
+}
+
+.about-hero-banner .parallax-bg-layer {
+  top: 0;
+  height: 100%;
+  background-size: cover;
+  background-position: right center;
+}
+
 .about-hero-inner {
-  max-width: 1320px;
+  max-width: 1400px;
   width: 100%;
   margin: 0 auto;
-  padding: 64px 40px;
+  padding: 32px 40px;
   display: flex;
   align-items: center;
   box-sizing: border-box;
 }
 
 .about-hero-content {
-  max-width: 540px;
+  max-width: 470px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -11174,11 +11192,11 @@ body {
 
 .about-hero-heading {
   font-family: var(--font-serif);
-  font-size: 60px;
+  font-size: clamp(46px, 3.9vw, 60px);
   font-weight: 600;
   line-height: 1.1;
   color: #000000;
-  margin: 0 0 16px 0;
+  margin: 0 0 14px 0;
   text-shadow: none;
   display: flex;
   flex-direction: column;
@@ -11223,12 +11241,12 @@ body {
 
 .about-hero-description {
   font-family: var(--font-main);
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 400;
   color: #000000;
-  line-height: 1.6;
-  margin: 0 0 28px 0;
-  max-width: 440px;
+  line-height: 1.58;
+  margin: 0 0 24px 0;
+  max-width: 420px;
   text-shadow: none;
 }
 
@@ -11731,6 +11749,10 @@ body {
     background-position: 70% center;
   }
 
+  .about-hero-banner .parallax-bg-layer {
+    background-position: 70% center;
+  }
+
   .about-hero-heading {
     font-size: 46px;
   }
@@ -11790,6 +11812,10 @@ body {
     min-height: 380px;
     background-position: 72% center;
     padding: 24px 0;
+  }
+
+  .about-hero-banner .parallax-bg-layer {
+    background-position: 72% center;
   }
 
   .about-hero-inner {
