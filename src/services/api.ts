@@ -601,6 +601,7 @@ export interface ProductData {
   price: number
   original_price?: number | null
   discount?: string | null
+  short_description?: string | null
   description: string
   image: string
   images?: string[]
@@ -608,6 +609,7 @@ export interface ProductData {
   in_stock?: boolean
   category?: string
   features?: string[]
+  whats_inside?: string[]
   specifications?: Record<string, string>
 }
 
@@ -691,6 +693,7 @@ export const productsApi = {
       price: typeof p.price === 'string' ? parseFloat(p.price) || 0 : Number(p.price) || 0,
       original_price: p.original_price != null ? Number(p.original_price) : null,
       discount: p.discount ? String(p.discount) : null,
+      short_description: p.short_description ? String(p.short_description).trim() || undefined : undefined,
       description: String(p.description || ''),
       image: String(p.image || ''),
       images: Array.isArray(p.images) ? p.images.map(String) : undefined,
@@ -698,6 +701,7 @@ export const productsApi = {
       in_stock: p.in_stock !== undefined ? Boolean(p.in_stock) : true,
       category: p.category ? String(p.category) : undefined,
       features: Array.isArray(p.features) ? p.features.map(String) : undefined,
+      whats_inside: Array.isArray(p.whats_inside) ? p.whats_inside.map(String) : undefined,
       specifications: p.specifications && typeof p.specifications === 'object' ? p.specifications : undefined,
     }))
 
@@ -737,6 +741,7 @@ export const productsApi = {
       price: typeof productItem.price === 'string' ? parseFloat(productItem.price) || 0 : Number(productItem.price) || 0,
       original_price: productItem.original_price != null ? Number(productItem.original_price) : null,
       discount: productItem.discount ? String(productItem.discount) : null,
+      short_description: productItem.short_description ? String(productItem.short_description).trim() || undefined : undefined,
       description: String(productItem.description || ''),
       image: String(productItem.image || ''),
       images: Array.isArray(productItem.images) ? productItem.images.map(String) : undefined,
@@ -744,6 +749,7 @@ export const productsApi = {
       in_stock: productItem.in_stock !== undefined ? Boolean(productItem.in_stock) : true,
       category: productItem.category ? String(productItem.category) : undefined,
       features: Array.isArray(productItem.features) ? productItem.features.map(String) : undefined,
+      whats_inside: Array.isArray(productItem.whats_inside) ? productItem.whats_inside.map(String) : undefined,
       specifications: productItem.specifications && typeof productItem.specifications === 'object' ? productItem.specifications : undefined,
     }
   },

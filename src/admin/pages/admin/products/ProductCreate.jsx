@@ -41,7 +41,9 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
   // Optional Fields
   const [oldPrice, setOldPrice] = useState("");
   const [edition, setEdition] = useState("");
+  const [shortDescription, setShortDescription] = useState("");
   const [features, setFeatures] = useState([]);
+  const [whatsInside, setWhatsInside] = useState([]);
   const [images, setImages] = useState([]);
 
   // System & Metadata State
@@ -93,6 +95,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
       setProductDisplayId(p.productId || `PROD-${String(p.id).padStart(4, "0")}`);
       setProductName(p.name || "");
       setSlug(p.slug || "");
+      setShortDescription(p.short_description || "");
       setDescription(p.description || "");
       setPrice(p.price != null ? String(p.price) : "");
       setStock(p.stock != null ? String(p.stock) : (p.stock_quantity != null ? String(p.stock_quantity) : ""));
@@ -104,6 +107,13 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
         setFeatures(p.features);
       } else {
         setFeatures([]);
+      }
+
+      // What's Inside
+      if (Array.isArray(p.whats_inside) && p.whats_inside.length > 0) {
+        setWhatsInside(p.whats_inside);
+      } else {
+        setWhatsInside([]);
       }
 
       // Images
@@ -135,6 +145,21 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
 
   const handleRemoveFeature = (index) => {
     setFeatures(features.filter((_, i) => i !== index));
+  };
+
+  // What's Inside item handlers
+  const handleAddWhatsInside = () => {
+    setWhatsInside([...whatsInside, ""]);
+  };
+
+  const handleWhatsInsideChange = (index, value) => {
+    const updated = [...whatsInside];
+    updated[index] = value;
+    setWhatsInside(updated);
+  };
+
+  const handleRemoveWhatsInside = (index) => {
+    setWhatsInside(whatsInside.filter((_, i) => i !== index));
   };
 
   // Multiple image upload handler
@@ -228,9 +253,12 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
     try {
       setSubmitting(true);
 
-      // Clean features: remove empty trimmed strings
+      // Clean features & what's inside: remove empty trimmed strings
       const cleanedFeatures = features
         .map((f) => (typeof f === "string" ? f.trim() : ""))
+        .filter(Boolean);
+      const cleanedWhatsInside = whatsInside
+        .map((w) => (typeof w === "string" ? w.trim() : ""))
         .filter(Boolean);
 
       // 1. Separate new files needing upload from existing preserved URLs
@@ -275,6 +303,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
       const payload = {
         name: productName.trim(),
         slug: slug.trim() || undefined,
+        short_description: shortDescription.trim() || null,
         description: description.trim(),
         price: numericPrice,
         stock: numericStock,
@@ -285,6 +314,7 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
         edition: edition.trim() || null,
         subtitle: edition.trim() || null,
         features: cleanedFeatures,
+        whats_inside: cleanedWhatsInside,
         images: finalImageUrls,
         image: finalImageUrls.length > 0 ? finalImageUrls[0] : null,
       };
@@ -413,6 +443,23 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
                 onChange={(e) => setEdition(e.target.value)}
                 placeholder="e.g. First Edition • Premium Hardbound Journal"
                 className="w-full h-11 px-4 text-sm rounded-xl border border-gray-200 focus:border-[#162A78] focus:ring-2 focus:ring-[#162A78]/20 transition-all outline-none"
+              />
+            </div>
+
+            {/* Short Description (Optional) */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                  Short Description <span className="text-gray-400 font-normal lowercase">(optional)</span>
+                </label>
+                <span className="text-xs text-gray-400">Displayed below price on product page</span>
+              </div>
+              <textarea
+                rows={2}
+                value={shortDescription}
+                onChange={(e) => setShortDescription(e.target.value)}
+                placeholder="Write a concise 1–2 line summary shown right below the product price..."
+                className="w-full p-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#162A78] focus:ring-2 focus:ring-[#162A78]/20 transition-all outline-none resize-y"
               />
             </div>
 
@@ -553,56 +600,111 @@ export default function ProductCreate({ productId, onClose, onSuccess }) {
             </div>
           </div>
 
-          {/* ================= SECTION 3: FEATURES (OPTIONAL DYNAMIC LIST) ================= */}
-          <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-                <Sparkles size={18} className="text-[#162A78]" />
-                <h3>Product Features <span className="text-gray-400 font-normal lowercase">(optional)</span></h3>
+          {/* ================= SECTION 3: FEATURES & WHAT'S INSIDE (SIDE BY SIDE ON DESKTOP) ================= */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Features */}
+            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                  <Sparkles size={18} className="text-[#162A78]" />
+                  <h3>Product Features <span className="text-gray-400 font-normal lowercase">(optional)</span></h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddFeature}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7F1] text-[#7E3540] border border-[#7E3540]/40 text-xs font-semibold hover:bg-[#FAECE0] transition-all"
+                >
+                  <Plus size={14} /> Add Feature
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleAddFeature}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7F1] text-[#7E3540] border border-[#7E3540]/40 text-xs font-semibold hover:bg-[#FAECE0] transition-all"
-              >
-                <Plus size={14} /> Add Feature
-              </button>
+
+              <p className="text-xs text-gray-500">
+                Highlight craftsmanship, paper thickness, binding style, or unique properties. Leave empty if no specific bullets are needed.
+              </p>
+
+              {features.length === 0 ? (
+                <div className="border border-dashed border-gray-200 rounded-xl p-6 text-center text-xs text-gray-400 bg-gray-50/50">
+                  No features added yet. Click &quot;Add Feature&quot; to include bullet points on the customer product page.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {features.map((feat, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <span className="text-xs font-medium text-gray-400 w-6 text-center">
+                        {index + 1}.
+                      </span>
+                      <input
+                        type="text"
+                        value={feat}
+                        onChange={(e) => handleFeatureChange(index, e.target.value)}
+                        placeholder="e.g. 160 GSM premium cream paper engineered to prevent ink bleed"
+                        className="flex-1 h-10 px-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#162A78] focus:ring-2 focus:ring-[#162A78]/20 transition-all outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFeature(index)}
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Remove feature"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <p className="text-xs text-gray-500">
-              Highlight craftsmanship, paper thickness, binding style, or unique properties. Leave empty if no specific bullets are needed.
-            </p>
+            {/* What's Inside */}
+            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                  <Package size={18} className="text-[#162A78]" />
+                  <h3>What&apos;s Inside <span className="text-gray-400 font-normal lowercase">(optional)</span></h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddWhatsInside}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7F1] text-[#7E3540] border border-[#7E3540]/40 text-xs font-semibold hover:bg-[#FAECE0] transition-all"
+                >
+                  <Plus size={14} /> Add Item
+                </button>
+              </div>
 
-            {features.length === 0 ? (
-              <div className="border border-dashed border-gray-200 rounded-xl p-6 text-center text-xs text-gray-400 bg-gray-50/50">
-                No features added yet. Click &quot;Add Feature&quot; to include bullet points on the customer product page.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {features.map((feat, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-gray-400 w-6 text-center">
-                      {index + 1}.
-                    </span>
-                    <input
-                      type="text"
-                      value={feat}
-                      onChange={(e) => handleFeatureChange(index, e.target.value)}
-                      placeholder="e.g. 160 GSM premium cream paper engineered to prevent ink bleed"
-                      className="flex-1 h-10 px-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#162A78] focus:ring-2 focus:ring-[#162A78]/20 transition-all outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveFeature(index)}
-                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Remove feature"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+              <p className="text-xs text-gray-500">
+                List everything included in the box or package (e.g., journal, pen, bookmark, gift card). Leave empty if not applicable.
+              </p>
+
+              {whatsInside.length === 0 ? (
+                <div className="border border-dashed border-gray-200 rounded-xl p-6 text-center text-xs text-gray-400 bg-gray-50/50">
+                  No items added yet. Click &quot;Add Item&quot; to list what&apos;s inside on the customer product page.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {whatsInside.map((item, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <span className="text-xs font-medium text-gray-400 w-6 text-center">
+                        {index + 1}.
+                      </span>
+                      <input
+                        type="text"
+                        value={item}
+                        onChange={(e) => handleWhatsInsideChange(index, e.target.value)}
+                        placeholder="e.g. 1 Hardbound Linen Journal (192 pages)"
+                        className="flex-1 h-10 px-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#162A78] focus:ring-2 focus:ring-[#162A78]/20 transition-all outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveWhatsInside(index)}
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Remove item"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* ================= SECTION 4: PRODUCT IMAGES (OPTIONAL MULTIPLE) ================= */}

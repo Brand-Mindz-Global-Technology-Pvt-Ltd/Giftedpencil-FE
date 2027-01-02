@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { Heart, Minus, Plus, ChevronRight, Loader2, AlertCircle, Star, ShieldCheck } from 'lucide-react'
+import { Heart, BookOpen, Gift, Minus, Plus, ChevronRight, Loader2, AlertCircle, Star, ShieldCheck } from 'lucide-react'
 import Layout from '../common/Layout/Layout'
 import { useCart } from '../../context/CartContext'
 import { useWishlist } from '../../context/WishlistContext'
@@ -13,7 +13,7 @@ import {
 } from '../../services/api'
 import { resolveProductImages } from '../../utils/productImages'
 
-const detailTabs = ['Description', 'Features', 'Additional information'] as const
+const detailTabs = ['Description', 'Features', "What's Inside", 'Additional information'] as const
 type DetailTab = (typeof detailTabs)[number]
 
 interface ProductDetailsProps {
@@ -376,9 +376,9 @@ const ProductDetailsContent = ({
               )}
             </div>
 
-            {product.subtitle && (
+            {product.short_description && (
               <p className="product-details-summary">
-                {product.subtitle}
+                {product.short_description}
               </p>
             )}
 
@@ -393,9 +393,9 @@ const ProductDetailsContent = ({
               </div>
             )}
 
-            {product.stock !== undefined && (
-              <p style={{ fontSize: '13px', fontWeight: 600, color: product.stock > 0 ? '#16A34A' : '#DC2626', margin: '8px 0 16px' }}>
-                {product.stock > 0 ? `In Stock (${product.stock} available)` : 'Out of Stock'}
+            {product.stock !== undefined && product.stock <= 0 && (
+              <p style={{ fontSize: '13px', fontWeight: 600, color: '#DC2626', margin: '8px 0 16px' }}>
+                Out of Stock
               </p>
             )}
 
@@ -469,13 +469,37 @@ const ProductDetailsContent = ({
         <section className="product-details-more" aria-label="More product details">
           <div className="product-details-section-heading">
             <span className="product-details-section-kicker">The details</span>
-            <h2>Make room for what matters.</h2>
+            <h2>Discover the finer details.</h2>
+            <ul className="product-details-brand-highlights" aria-label="Product highlights">
+              <li className="product-details-brand-highlight-item">
+                <Heart size={22} strokeWidth={1.75} className="product-details-brand-highlight-icon" aria-hidden="true" />
+                <span>Thoughtfully Designed</span>
+              </li>
+              <li className="product-details-brand-highlight-item">
+                <BookOpen size={22} strokeWidth={1.75} className="product-details-brand-highlight-icon" aria-hidden="true" />
+                <span>Made for Everyday Inspiration</span>
+              </li>
+              <li className="product-details-brand-highlight-item">
+                <Gift size={22} strokeWidth={1.75} className="product-details-brand-highlight-icon" aria-hidden="true" />
+                <span>Perfect for Meaningful Gifting</span>
+              </li>
+            </ul>
           </div>
 
           {(() => {
+            const featuresList = Array.isArray(product.features)
+              ? product.features.map((f) => String(f).trim()).filter(Boolean)
+              : [];
+            const whatsInsideList = Array.isArray(product.whats_inside)
+              ? product.whats_inside.map((w) => String(w).trim()).filter(Boolean)
+              : [];
+
             const availableTabs: DetailTab[] = ['Description'];
-            if (product.features && product.features.length > 0) {
+            if (featuresList.length > 0) {
               availableTabs.push('Features');
+            }
+            if (whatsInsideList.length > 0) {
+              availableTabs.push("What's Inside");
             }
             if (product.specifications && Object.keys(product.specifications).length > 0) {
               availableTabs.push('Additional information');
@@ -520,10 +544,18 @@ const ProductDetailsContent = ({
                     </div>
                   )}
 
-                  {currentTab === 'Features' && product.features && product.features.length > 0 && (
+                  {currentTab === 'Features' && featuresList.length > 0 && (
                     <div className="product-details-tab-text">
-                      {product.features.map((feature, idx) => (
+                      {featuresList.map((feature, idx) => (
                         <p key={idx}>• {feature}</p>
+                      ))}
+                    </div>
+                  )}
+
+                  {currentTab === "What's Inside" && whatsInsideList.length > 0 && (
+                    <div className="product-details-tab-text">
+                      {whatsInsideList.map((item, idx) => (
+                        <p key={idx}>• {item}</p>
                       ))}
                     </div>
                   )}

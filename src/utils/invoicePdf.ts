@@ -271,7 +271,7 @@ class PdfPageBuilder {
       font?: 'F1' | 'F2'
       size?: number
       color?: string
-      align?: 'left' | 'right'
+      align?: 'left' | 'right' | 'center'
     } = {}
   ) {
     const font = options.font || 'F1'
@@ -281,6 +281,8 @@ class PdfPageBuilder {
     let drawX = x
     if (options.align === 'right') {
       drawX = x - approximateTextWidth(clean, size, font === 'F2')
+    } else if (options.align === 'center') {
+      drawX = x - approximateTextWidth(clean, size, font === 'F2') / 2
     }
 
     this.ops.push('BT')
@@ -296,6 +298,22 @@ class PdfPageBuilder {
     this.ops.push('q')
     this.ops.push(`${width.toFixed(2)} 0 0 ${height.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm`)
     this.ops.push(`/${name} Do`)
+    this.ops.push('Q')
+  }
+
+  path(
+    opsBuilder: (yFn: (topPt: number) => number) => string,
+    options: { fill?: string; stroke?: string; lineWidth?: number } = {}
+  ) {
+    this.ops.push('q')
+    if (options.lineWidth) this.ops.push(`${options.lineWidth.toFixed(2)} w`)
+    if (options.fill) this.ops.push(`${options.fill} rg`)
+    if (options.stroke) this.ops.push(`${options.stroke} RG`)
+    this.ops.push('1 J 1 j')
+    this.ops.push(opsBuilder(pdfY))
+    if (options.fill && options.stroke) this.ops.push('B')
+    else if (options.fill) this.ops.push('f')
+    else if (options.stroke) this.ops.push('S')
     this.ops.push('Q')
   }
 
@@ -460,18 +478,16 @@ function drawFooter(page: PdfPageBuilder, pageNumber: number, totalPages: number
   })
 }
 
-function drawTableHeader(page: PdfPageBuilder, topPt: number, gstLabel = 'GST') {
+function drawTableHeader(page: PdfPageBuilder, topPt: number) {
   const BURGUNDY = '0.494 0.208 0.251'
   const WHITE = '1.000 1.000 1.000'
 
   page.rect(MARGIN_X, topPt, CONTENT_WIDTH, 24, { fill: BURGUNDY })
   page.text('#', MARGIN_X + 8, topPt + 15.5, { font: 'F2', size: 8, color: WHITE })
   page.text('PRODUCT', MARGIN_X + 26, topPt + 15.5, { font: 'F2', size: 8, color: WHITE })
-  page.text('HSN', MARGIN_X + 214, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
-  page.text('QTY', MARGIN_X + 242, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
-  page.text('RATE', MARGIN_X + 294, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
-  page.text('TAXABLE', MARGIN_X + 350, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
-  page.text(gstLabel, MARGIN_X + 454, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
+  page.text('HSN', MARGIN_X + 306, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
+  page.text('QTY', MARGIN_X + 354, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
+  page.text('RATE', MARGIN_X + 424, topPt + 15.5, { font: 'F2', size: 8, color: WHITE, align: 'right' })
   page.text('TOTAL', PAGE_WIDTH - MARGIN_X - 8, topPt + 15.5, {
     font: 'F2',
     size: 8,
@@ -516,79 +532,193 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
   let page = new PdfPageBuilder()
   pages.push(page)
 
-  // Header band. Keep company details in a wrapped right-side column so they cannot
-  // extend into the logo/tagline area.
-  const companyDetails = [
-    [business.address, business.state].filter(Boolean).join(', '),
-    business.phone,
-    business.email,
-    business.gstin ? `GSTIN: ${business.gstin}` : '',
-  ].filter((detail): detail is string => Boolean(detail))
-  const companyDetailLines = companyDetails.flatMap((detail) => wrapText(detail, 42))
-  const headerInvoiceNumber = fullOrder.invoice_number ? String(fullOrder.invoice_number) : 'Not issued'
-  const headerOrderReference = fullOrder.order_reference || String(fullOrder.id)
-  const headerOrderId = fullOrder.order_reference && String(fullOrder.id) && fullOrder.order_reference !== String(fullOrder.id)
-    ? `${fullOrder.order_reference} (#${fullOrder.id})`
-    : headerOrderReference
-  const headerHeight = Math.max(122, 100 + Math.max(1, companyDetailLines.length) * 10 + 12)
-  page.rect(0, 0, PAGE_WIDTH, headerHeight, { fill: CREAM_BG })
+  const PEACH_ACCENT = '0.965 0.875 0.835'
+  const PEACH_STRIP = '0.996 0.945 0.918'
+  const WHITE = '1.000 1.000 1.000'
+
+  // 1. Top Branding Band (0 .. 74pt)
+  const topBandH = 74
+  page.rect(0, 0, PAGE_WIDTH, topBandH, { fill: CREAM_BG })
   page.rect(0, 0, PAGE_WIDTH, 3.5, { fill: BURGUNDY })
-  page.line(0, headerHeight, PAGE_WIDTH, headerHeight, BORDER, 1)
+
+  // Right decorative peach under-curve + burgundy curve
+  page.path(
+    (y) =>
+      `420.00 ${y(topBandH).toFixed(2)} m 472.00 ${y(topBandH).toFixed(2)} 504.00 ${y(28).toFixed(2)} 544.00 ${y(3.5).toFixed(2)} c ${PAGE_WIDTH.toFixed(2)} ${y(3.5).toFixed(2)} l ${PAGE_WIDTH.toFixed(2)} ${y(topBandH).toFixed(2)} l h`,
+    { fill: PEACH_ACCENT }
+  )
+  page.path(
+    (y) =>
+      `444.00 ${y(topBandH).toFixed(2)} m 492.00 ${y(topBandH).toFixed(2)} 518.00 ${y(24).toFixed(2)} 556.00 ${y(3.5).toFixed(2)} c ${PAGE_WIDTH.toFixed(2)} ${y(3.5).toFixed(2)} l ${PAGE_WIDTH.toFixed(2)} ${y(topBandH).toFixed(2)} l h`,
+    { fill: BURGUNDY }
+  )
+
+  // Minimal white open-book & pencil outline icon inside burgundy curve
+  page.path(
+    (y) =>
+      `526.00 ${y(32).toFixed(2)} m 533.00 ${y(30).toFixed(2)} 540.00 ${y(32).toFixed(2)} 545.00 ${y(35).toFixed(2)} c 550.00 ${y(32).toFixed(2)} 557.00 ${y(30).toFixed(2)} 564.00 ${y(32).toFixed(2)} c 562.00 ${y(55).toFixed(2)} l 556.00 ${y(53).toFixed(2)} 550.00 ${y(54).toFixed(2)} 545.00 ${y(57).toFixed(2)} c 540.00 ${y(54).toFixed(2)} 534.00 ${y(53).toFixed(2)} 528.00 ${y(55).toFixed(2)} c h 545.00 ${y(35).toFixed(2)} m 545.00 ${y(57).toFixed(2)} l`,
+    { stroke: WHITE, lineWidth: 1.35 }
+  )
+  page.path(
+    (y) =>
+      `548.00 ${y(42).toFixed(2)} m 559.00 ${y(23).toFixed(2)} l 562.00 ${y(25).toFixed(2)} l 551.00 ${y(44).toFixed(2)} l 547.00 ${y(46).toFixed(2)} l h`,
+    { fill: BURGUNDY, stroke: WHITE, lineWidth: 1.25 }
+  )
+  page.path(
+    (y) =>
+      `541.00 ${y(24).toFixed(2)} m 539.50 ${y(20.5).toFixed(2)} l 545.00 ${y(23).toFixed(2)} m 545.00 ${y(19).toFixed(2)} l 549.00 ${y(24).toFixed(2)} m 550.50 ${y(20.5).toFixed(2)} l`,
+    { stroke: WHITE, lineWidth: 1.1 }
+  )
 
   if (logoJpeg) {
-    const logoWidth = 104
+    const logoWidth = 96
     const logoHeight = Number(((logoJpeg.height / logoJpeg.width) * logoWidth).toFixed(2))
-    page.image('ImLogo', MARGIN_X, 18, logoWidth, logoHeight)
-    page.text('Journals, Planners & Creative Stationery', MARGIN_X, 86, {
-      font: 'F1',
-      size: 8.5,
-      color: MUTED,
-    })
+    const logoTop = Math.max(12, Math.round((topBandH - logoHeight) / 2))
+    page.image('ImLogo', MARGIN_X, logoTop, logoWidth, logoHeight)
   } else {
-    page.text('The Gifted Pencil', MARGIN_X, 48, {
-      font: 'F2',
-      size: 18,
-      color: BURGUNDY,
-    })
-    page.text('Journals, Planners & Creative Stationery', MARGIN_X, 68, {
-      font: 'F1',
-      size: 8.5,
-      color: MUTED,
-    })
+    page.text('The Gifted', MARGIN_X, 34, { font: 'F2', size: 13.5, color: BURGUNDY })
+    page.text('PENCIL', MARGIN_X + 16, 48, { font: 'F2', size: 10.5, color: CHARCOAL })
   }
 
-  page.text('TAX INVOICE', PAGE_WIDTH - MARGIN_X, 40, {
-    font: 'F2',
-    size: 19,
-    color: BURGUNDY,
-    align: 'right',
+  // Vertical divider + tagline beside logo
+  page.line(MARGIN_X + 108, 17, MARGIN_X + 108, 57, BURGUNDY, 0.85)
+  page.text('Journals, Planners &', MARGIN_X + 120, 32, { font: 'F1', size: 9.5, color: CHARCOAL })
+  page.text('Creative Stationery', MARGIN_X + 120, 44, { font: 'F1', size: 9.5, color: CHARCOAL })
+  page.line(MARGIN_X + 120, 52, MARGIN_X + 162, 52, BURGUNDY, 1.25)
+  page.line(0, topBandH, PAGE_WIDTH, topBandH, BORDER, 0.8)
+
+  // 2. Company Information Strip (74pt .. 108pt)
+  const stripTop = topBandH
+  const stripH = 34
+  page.rect(0, stripTop, PAGE_WIDTH, stripH, { fill: WHITE })
+  page.line(0, stripTop + stripH, PAGE_WIDTH, stripTop + stripH, BORDER, 0.8)
+
+  const addrText = [business.address, business.state].filter(Boolean).join(', ') || '-'
+  const addrLines = wrapText(addrText, 28).slice(0, 2)
+  // Col 1: Location pin + Company Name & Address
+  page.path(
+    (y) => `${MARGIN_X + 4.5} ${y(stripTop + 17.5).toFixed(2)} m ${MARGIN_X + 1.5} ${y(stripTop + 13).toFixed(2)} ${MARGIN_X + 4.5} ${y(stripTop + 9.5).toFixed(2)} l ${MARGIN_X + 7.5} ${y(stripTop + 13).toFixed(2)} l ${MARGIN_X + 4.5} ${y(stripTop + 17.5).toFixed(2)} l h`,
+    { stroke: BURGUNDY, lineWidth: 1.0 }
+  )
+  page.text(businessName, MARGIN_X + 13, stripTop + 13.5, { font: 'F2', size: 7.5, color: CHARCOAL })
+  addrLines.forEach((ln, idx) => {
+    page.text(ln, MARGIN_X + 13, stripTop + 22.5 + idx * 8.5, { font: 'F1', size: 6.8, color: MUTED })
   })
-  page.text(`Invoice No.: ${headerInvoiceNumber}`, PAGE_WIDTH - MARGIN_X, 56, {
+
+  // Divider 1
+  const div1X = MARGIN_X + 162
+  page.line(div1X, stripTop + 8, div1X, stripTop + stripH - 8, BORDER, 0.75)
+
+  // Col 2: Phone
+  const phoneX = div1X + 9
+  page.path(
+    (y) => `${phoneX + 1.5} ${y(stripTop + 11.5).toFixed(2)} m ${phoneX + 3.5} ${y(stripTop + 11.5).toFixed(2)} l ${phoneX + 4.2} ${y(stripTop + 14).toFixed(2)} l ${phoneX + 3} ${y(stripTop + 15).toFixed(2)} l ${phoneX + 5.5} ${y(stripTop + 17.5).toFixed(2)} l ${phoneX + 6.5} ${y(stripTop + 16.3).toFixed(2)} l ${phoneX + 8.8} ${y(stripTop + 17).toFixed(2)} l ${phoneX + 8.8} ${y(stripTop + 19).toFixed(2)} l ${phoneX + 5} ${y(stripTop + 19).toFixed(2)} ${phoneX + 1.5} ${y(stripTop + 15.5).toFixed(2)} ${phoneX + 1.5} ${y(stripTop + 11.5).toFixed(2)} c`,
+    { stroke: BURGUNDY, lineWidth: 0.95 }
+  )
+  page.text(business.phone || '-', phoneX + 13, stripTop + 18.5, { font: 'F1', size: 7.4, color: CHARCOAL })
+
+  // Divider 2
+  const div2X = div1X + 92
+  page.line(div2X, stripTop + 8, div2X, stripTop + stripH - 8, BORDER, 0.75)
+
+  // Col 3: Email
+  const mailX = div2X + 9
+  page.rect(mailX + 0.5, stripTop + 12, 9.5, 6.8, { stroke: BURGUNDY, lineWidth: 0.9 })
+  page.path(
+    (y) => `${mailX + 0.8} ${y(stripTop + 12.5).toFixed(2)} m ${mailX + 5.25} ${y(stripTop + 16).toFixed(2)} l ${mailX + 9.7} ${y(stripTop + 12.5).toFixed(2)} l`,
+    { stroke: BURGUNDY, lineWidth: 0.85 }
+  )
+  const emailStr = business.email || '-'
+  const emailSize = emailStr.length > 26 ? 6.4 : 7.2
+  page.text(emailStr, mailX + 13.5, stripTop + 18.5, { font: 'F1', size: emailSize, color: CHARCOAL })
+
+  // Divider 3
+  const div3X = div2X + 136
+  page.line(div3X, stripTop + 8, div3X, stripTop + stripH - 8, BORDER, 0.75)
+
+  // Col 4: GSTIN
+  const gstinX = div3X + 9
+  page.rect(gstinX + 1, stripTop + 11, 7.5, 9.5, { stroke: BURGUNDY, lineWidth: 0.9 })
+  page.line(gstinX + 2.8, stripTop + 14.5, gstinX + 6.8, stripTop + 14.5, BURGUNDY, 0.75)
+  page.line(gstinX + 2.8, stripTop + 17.5, gstinX + 6.8, stripTop + 17.5, BURGUNDY, 0.75)
+  page.text(business.gstin ? `GSTIN: ${business.gstin}` : 'GSTIN: -', gstinX + 12, stripTop + 18.5, {
     font: 'F2',
     size: 7.2,
     color: CHARCOAL,
-    align: 'right',
   })
-  page.text(`Order ID: ${headerOrderId}`, PAGE_WIDTH - MARGIN_X, 68, {
+
+  // 3. Centered Ribbon TAX INVOICE Title (116pt .. 138pt)
+  const ribbonTop = stripTop + stripH + 9
+  const ribbonH = 22
+  const ribbonMidY = ribbonTop + ribbonH / 2
+  const ribbonLeft = 226
+  const ribbonRight = PAGE_WIDTH - 226
+  page.line(MARGIN_X, ribbonMidY, ribbonLeft - 10, ribbonMidY, BURGUNDY, 1.1)
+  page.line(ribbonRight + 10, ribbonMidY, PAGE_WIDTH - MARGIN_X, ribbonMidY, BURGUNDY, 1.1)
+  page.path(
+    (y) =>
+      `${ribbonLeft + 8} ${y(ribbonTop).toFixed(2)} m ${ribbonRight - 8} ${y(ribbonTop).toFixed(2)} l ${ribbonRight} ${y(ribbonMidY).toFixed(2)} l ${ribbonRight - 8} ${y(ribbonTop + ribbonH).toFixed(2)} l ${ribbonLeft + 8} ${y(ribbonTop + ribbonH).toFixed(2)} l ${ribbonLeft} ${y(ribbonMidY).toFixed(2)} l h`,
+    { fill: BURGUNDY }
+  )
+  page.text('TAX INVOICE', PAGE_WIDTH / 2, ribbonTop + 15, {
     font: 'F2',
-    size: 7.2,
-    color: CHARCOAL,
-    align: 'right',
+    size: 11.5,
+    color: WHITE,
+    align: 'center',
   })
-  page.text(businessName, PAGE_WIDTH - MARGIN_X, 86, {
-    font: 'F2',
-    size: 9.5,
-    color: CHARCOAL,
-    align: 'right',
+
+  // 4. Invoice Information Strip (146pt .. 182pt)
+  const metaStripTop = ribbonTop + ribbonH + 9
+  const metaStripH = 36
+  page.rect(MARGIN_X, metaStripTop, CONTENT_WIDTH, metaStripH, {
+    fill: PEACH_STRIP,
+    stroke: BORDER,
+    lineWidth: 0.75,
   })
-  companyDetailLines.forEach((line, index) => {
-    page.text(line, PAGE_WIDTH - MARGIN_X, 100 + index * 10, {
-      font: 'F1',
-      size: 8,
-      color: MUTED,
-      align: 'right',
-    })
-  })
+
+  const headerInvoiceNumber = fullOrder.invoice_number ? String(fullOrder.invoice_number) : 'Not issued'
+  const headerOrderReference = fullOrder.order_reference || String(fullOrder.id)
+  const headerOrderId =
+    fullOrder.order_reference && String(fullOrder.id) && fullOrder.order_reference !== String(fullOrder.id)
+      ? `${fullOrder.order_reference} (#${fullOrder.id})`
+      : headerOrderReference
+  const invoiceDateDisplay = formatInvoiceDate(fullOrder.invoice_date || fullOrder.created_at)
+
+  // Col 1: Invoice Date
+  const c1X = MARGIN_X + 12
+  page.rect(c1X, metaStripTop + 11, 13, 13, { stroke: BURGUNDY, lineWidth: 1.0 })
+  page.line(c1X, metaStripTop + 15.5, c1X + 13, metaStripTop + 15.5, BURGUNDY, 0.9)
+  page.line(c1X + 3.5, metaStripTop + 9, c1X + 3.5, metaStripTop + 12, BURGUNDY, 0.9)
+  page.line(c1X + 9.5, metaStripTop + 9, c1X + 9.5, metaStripTop + 12, BURGUNDY, 0.9)
+  page.text('Invoice Date', c1X + 19, metaStripTop + 14.5, { font: 'F1', size: 7.2, color: MUTED })
+  page.text(invoiceDateDisplay, c1X + 19, metaStripTop + 26.5, { font: 'F2', size: 8.5, color: CHARCOAL })
+
+  const mDiv1X = MARGIN_X + 152
+  page.line(mDiv1X, metaStripTop + 7, mDiv1X, metaStripTop + metaStripH - 7, BORDER, 0.75)
+
+  // Col 2: Invoice No.
+  const c2X = mDiv1X + 12
+  page.rect(c2X + 1, metaStripTop + 10.5, 10, 14, { stroke: BURGUNDY, lineWidth: 1.0 })
+  page.line(c2X + 3.2, metaStripTop + 15, c2X + 8.8, metaStripTop + 15, BURGUNDY, 0.85)
+  page.line(c2X + 3.2, metaStripTop + 18.5, c2X + 8.8, metaStripTop + 18.5, BURGUNDY, 0.85)
+  page.text('Invoice No.', c2X + 17, metaStripTop + 14.5, { font: 'F1', size: 7.2, color: MUTED })
+  const invSize = headerInvoiceNumber.length > 26 ? 6.8 : 8.0
+  page.text(headerInvoiceNumber, c2X + 17, metaStripTop + 26.5, { font: 'F2', size: invSize, color: CHARCOAL })
+
+  const mDiv2X = MARGIN_X + 344
+  page.line(mDiv2X, metaStripTop + 7, mDiv2X, metaStripTop + metaStripH - 7, BORDER, 0.75)
+
+  // Col 3: Order ID
+  const c3X = mDiv2X + 12
+  page.path(
+    (y) => `${c3X} ${y(metaStripTop + 12).toFixed(2)} m ${c3X + 2.8} ${y(metaStripTop + 12).toFixed(2)} l ${c3X + 5} ${y(metaStripTop + 20.5).toFixed(2)} l ${c3X + 12} ${y(metaStripTop + 20.5).toFixed(2)} l ${c3X + 13.5} ${y(metaStripTop + 14.5).toFixed(2)} l ${c3X + 3.5} ${y(metaStripTop + 14.5).toFixed(2)} l`,
+    { stroke: BURGUNDY, lineWidth: 1.0 }
+  )
+  page.text('Order ID', c3X + 19, metaStripTop + 14.5, { font: 'F1', size: 7.2, color: MUTED })
+  const ordSize = headerOrderId.length > 24 ? 7.0 : 8.0
+  page.text(headerOrderId, c3X + 19, metaStripTop + 26.5, { font: 'F2', size: ordSize, color: CHARCOAL })
+
+  const headerHeight = metaStripTop + metaStripH
 
   // Customer & Order metadata cards
   const customerName =
@@ -614,7 +744,7 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     (deliveryAddress as any)?.country || (fullOrder as any).country,
   ].filter(Boolean).join(', ') || '-'
   const metaRows: Array<[string, string]> = [
-    ['Invoice date:', formatInvoiceDate(fullOrder.invoice_date || fullOrder.created_at)],
+    ['Order type:', fullOrder.invoice_source === 'offline' ? 'OFFLINE SALE' : 'ONLINE ORDER'],
   ]
   if (fullOrder.due_date) {
     metaRows.push(['Due date:', formatInvoiceDate(fullOrder.due_date)])
@@ -632,10 +762,10 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
     valueSize: label === 'Grand total:' ? 9.6 : 8.8,
     highlight: label === 'Grand total:',
   }))
-  const cardTop = headerHeight + 18
+  const cardTop = headerHeight + 14
   const leftCardH = 44 + Math.max(1, addressLines.length) * 13.5 + 10
   const rightCardH = 34 + metaRowsWithLines.length * 16 + 10
-  const cardH = Math.max(leftCardH, rightCardH)
+    const cardH = Math.max(leftCardH, rightCardH)
 
   page.rect(MARGIN_X, cardTop, 250, cardH, {
     fill: '1.000 1.000 1.000',
@@ -694,11 +824,9 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
   })
   const isIntraState = gstSummary.supply_type === 'intra_state'
   const isInterState = gstSummary.supply_type === 'inter_state'
-  const gstHeaderLabel = isIntraState ? 'CGST / SGST' : isInterState ? 'IGST (18%)' : 'GST (18%)'
-
   // Line items table
   let cursorTop = cardTop + cardH + 20
-  drawTableHeader(page, cursorTop, gstHeaderLabel)
+  drawTableHeader(page, cursorTop)
   cursorTop += 24
 
   const lineItems = gstItems.map((item) => ({
@@ -715,16 +843,15 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
   }))
 
   lineItems.forEach((item, index) => {
-    const nameLines = wrapText(item.name, 32)
+    const nameLines = wrapText(item.name, 48)
     const linesToDraw = nameLines.length > 0 ? nameLines : ['Product']
-    const gstLineCount = isIntraState ? 2 : 1
-    const rowHeight = Math.max(24, 12 + Math.max(linesToDraw.length, gstLineCount) * 11)
+    const rowHeight = Math.max(24, 12 + linesToDraw.length * 11)
 
     if (cursorTop + rowHeight > 740) {
       page = new PdfPageBuilder()
       pages.push(page)
       cursorTop = 44
-      drawTableHeader(page, cursorTop, gstHeaderLabel)
+      drawTableHeader(page, cursorTop)
       cursorTop += 24
     }
 
@@ -748,16 +875,9 @@ export async function downloadOrderInvoicePdf(order: BackendOrder): Promise<stri
       })
     })
 
-    page.text(item.hsn, MARGIN_X + 214, baseTextTop, { font: 'F1', size: 8, color: MUTED, align: 'right' })
-    page.text(String(item.quantity), MARGIN_X + 242, baseTextTop, { font: 'F1', size: 8.5, color: CHARCOAL, align: 'right' })
-    page.text(formatInr(item.unitPrice), MARGIN_X + 294, baseTextTop, { font: 'F1', size: 8, color: CHARCOAL, align: 'right' })
-    page.text(formatInr(item.taxableValue), MARGIN_X + 350, baseTextTop, { font: 'F1', size: 8, color: CHARCOAL, align: 'right' })
-    if (isIntraState) {
-      page.text(`CGST (9%): ${formatInr(item.cgstAmount)}`, MARGIN_X + 454, baseTextTop, { font: 'F1', size: 7.3, color: CHARCOAL, align: 'right' })
-      page.text(`SGST (9%): ${formatInr(item.sgstAmount)}`, MARGIN_X + 454, baseTextTop + 10.5, { font: 'F1', size: 7.3, color: CHARCOAL, align: 'right' })
-    } else {
-      page.text(formatInr(isInterState ? item.igstAmount : item.gstAmount), MARGIN_X + 454, baseTextTop, { font: 'F1', size: 8, color: CHARCOAL, align: 'right' })
-    }
+    page.text(item.hsn, MARGIN_X + 306, baseTextTop, { font: 'F1', size: 8, color: MUTED, align: 'right' })
+    page.text(String(item.quantity), MARGIN_X + 354, baseTextTop, { font: 'F1', size: 8.5, color: CHARCOAL, align: 'right' })
+    page.text(formatInr(item.unitPrice), MARGIN_X + 424, baseTextTop, { font: 'F1', size: 8, color: CHARCOAL, align: 'right' })
     page.text(formatInr(item.lineTotal), PAGE_WIDTH - MARGIN_X - 8, baseTextTop, { font: 'F2', size: 8.5, color: CHARCOAL, align: 'right' })
 
     cursorTop += rowHeight
